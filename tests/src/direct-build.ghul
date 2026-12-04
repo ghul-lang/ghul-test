@@ -98,7 +98,7 @@ namespace Tests is
                     _packages)!
 
             should(string.join(" ", build.options)).be(
-                "--version 1.0.0 --target-framework net10.0 --debug --msbuild-diagnostics --global-namespace --underscore-access protected "
+                "--version 1.0.0 --target-framework net10.0 --debug --msbuild-diagnostics --underscore-access protected "
                 "--default-use Collections,IO.Std.write_line --suppress top-level-statements-not-run,definite-assignment "
                 "--warn-as-error a --warn-as-hint b --warn-as-info c --from-property "
                 "--warn-as-error null-deref --suppress impure-function-argument --from-item", "", [])

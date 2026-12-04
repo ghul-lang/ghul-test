@@ -254,10 +254,6 @@ namespace Tester is
 
             options.add_range(["--debug", "--msbuild-diagnostics"])
 
-            if settings.global_namespace then
-                options.add("--global-namespace")
-            fi
-
             _add_listed(options, "--underscore-access", settings.underscore_access)
             _add_listed(options, "--default-use", settings.default_uses)
             _add_listed(options, "--suppress", settings.no_warn)
@@ -377,8 +373,6 @@ namespace Tester is
                 settings.assembly_name = value
             elif name =~ "GhulCompiler" then
                 settings.compiler = value
-            elif name =~ "GhulGlobalNamespace" then
-                settings.global_namespace = value.to_lower_invariant() =~ "true"
             elif name =~ "GhulUnderscoreAccess" then
                 settings.underscore_access = value
             elif name =~ "GhulDefaultUses" then
@@ -402,12 +396,14 @@ namespace Tester is
         si
 
         // Properties that change nothing about what the compiler is given or
-        // how the program is run here: where `dotnet run` would run it, and
-        // NuGet's own settings.
+        // how the program is run here: where `dotnet run` would run it,
+        // NuGet's own settings, and GhulGlobalNamespace, which the compiler
+        // no longer needs.
         _is_ignored_property(name: string) -> bool static =>
             name =~ "RunWorkingDirectory" \/
             name =~ "ManagePackageVersionsCentrally" \/
-            name =~ "NoWarn"
+            name =~ "NoWarn" \/
+            name =~ "GhulGlobalNamespace"
 
         // Properties that only the .NET runtime or NuGet packing reads, so a
         // build for another target is the same with or without them: a
@@ -533,7 +529,6 @@ namespace Tester is
         compiler: string? public
         assembly_name: string? public
         version: string? public
-        global_namespace: bool public
         underscore_access: string? public
         default_uses: string? public
         no_warn: string? public
