@@ -1,2 +1,2 @@
 Unhandled exception. System.Exception: catching fire
-   at halts__test.$globals.entry()
+   at $globals.entry()
