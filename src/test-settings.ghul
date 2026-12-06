@@ -35,6 +35,11 @@ namespace Tester is
         /// Whether the test builds a library, with `--library`.
         library: bool? public
 
+        /// Whether the program the test builds is run. False builds it in
+        /// full and stops there, for a program that cannot run where the
+        /// tests do: one that needs a display, a device or a live service.
+        run: bool? public
+
         /// The llvm target's optimisation level, 0 to 3, passed as
         /// `--optimise` after every other option so that it is the one the
         /// compiler takes.
@@ -106,7 +111,7 @@ namespace Tester is
                 let key = property.name
                 let value = property.value
 
-                if key =~ "check_only" \/ key =~ "library" then
+                if key =~ "check_only" \/ key =~ "library" \/ key =~ "run" then
                     if value.value_kind != JsonValueKind.TRUE /\ value.value_kind != JsonValueKind.FALSE then
                         problem! = "{where}: {key} must be true or false"
                         return false
@@ -114,8 +119,10 @@ namespace Tester is
 
                     if key =~ "check_only" then
                         check_only = value.get_boolean()
-                    else
+                    elif key =~ "library" then
                         library = value.get_boolean()
+                    else
+                        run = value.get_boolean()
                     fi
                 elif key =~ "optimise" then
                     let level: int mut
@@ -194,6 +201,7 @@ namespace Tester is
             result.build_targets = other?.build_targets ?? build_targets
             result.check_only = other?.check_only ?? check_only
             result.library = other?.library ?? library
+            result.run = other?.run ?? run
             result.optimise = other?.optimise ?? optimise
             result.flags = other?.flags ?? flags
 

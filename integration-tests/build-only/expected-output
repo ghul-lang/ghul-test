@@ -1,0 +1,7 @@
+using 1 processes to run tests
+ 0% ✅ pass: integration-tests/build-only/not-run
+50% ❌ fail: integration-tests/build-only/run-files: a test that is built and not run carries run.expected, describing a run that never happens
+2 tests discovered
+2 tests enabled
+1/2 tests passed
+❌ 1 tests failed ❌
