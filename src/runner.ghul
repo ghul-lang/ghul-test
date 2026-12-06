@@ -246,7 +246,7 @@ namespace Tester is
                 run_formatter_round_trip()
             fi
 
-            if !build_succeeded \/ _test.is_library then
+            if !build_succeeded \/ _test.is_library \/ _test.is_build_only then
                 return
             fi
 
@@ -325,7 +325,7 @@ namespace Tester is
                 return
             fi
 
-            if _test.is_library then
+            if _test.is_library \/ _test.is_build_only then
                 return
             fi
 
@@ -675,23 +675,30 @@ namespace Tester is
             fi
         si
 
-        // A library is never run, so a file describing the run asserts
-        // something about a program that does not execute. Left unreported it
-        // reads as a passing assertion: the expectation is simply never
-        // compared, whatever it says.
+        // A library is never run, and nor is a test that says it is built
+        // only, so a file describing the run asserts something about a
+        // program that does not execute. Left unreported it reads as a
+        // passing assertion: the expectation is simply never compared,
+        // whatever it says.
         check_library_files() -> bool is
+            if !_test.is_library /\ !_test.is_build_only then
+                return true
+            fi
+
             let describing_the_run =
                 [RUN_EXPECTED, RUN_CHECK, RUN_ARGS, RUN_IN, RUN_SESSION,
                  RUN_ERR_EXPECTED, RUN_EXIT_EXPECTED]
                     |> filter(name => File.exists(get_path(name)))
                     |> ARRAY()
 
-            if !_test.is_library \/ describing_the_run.count == 0 then
+            if describing_the_run.count == 0 then
                 return true
             fi
 
+            let kind = if _test.is_library then "a library test" else "a test that is built and not run" fi
+
             add_fail(
-                "a library test carries {describing_the_run |> join(", ")}, "
+                "{kind} carries {describing_the_run |> join(", ")}, "
                 "describing a run that never happens"
             )
 

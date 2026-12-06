@@ -924,6 +924,28 @@ fi
 echo integration-tests/library-run-files: PASS
 
 
+echo integration-tests/build-only...
+
+# A test whose test.json sets "run": false is built and not run: the program
+# in not-run throws, so running it would fail. A file describing the run
+# beside one fails it, as it does a library.
+TEST_PROCESSES=1 $RUNNER integration-tests/build-only | tee actual-output
+
+if [ "${PIPESTATUS[0]}" != "1" ]; then
+    echo integration-tests/build-only did not exit 1
+
+    exit 1
+fi
+
+if ! diff integration-tests/build-only/expected-output actual-output ; then
+    echo integration-tests/build-only output did not match expected output
+
+    exit 1
+fi
+
+echo integration-tests/build-only: PASS
+
+
 echo integration-tests/project-tests...
 
 # A directory holding a ghul-project.json is built by ghul-cli, here the
