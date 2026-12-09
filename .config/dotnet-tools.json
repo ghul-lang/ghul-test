@@ -3,14 +3,14 @@
   "isRoot": true,
   "tools": {
     "ghul.compiler": {
-      "version": "95.0.5",
+      "version": "96.3.2",
       "commands": [
         "ghul-compiler"
       ],
       "rollForward": false
     },
     "ghul.cli": {
-      "version": "10.16.0",
+      "version": "11.1.2",
       "commands": [
         "ghul"
       ],
