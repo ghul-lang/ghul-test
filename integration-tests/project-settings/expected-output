@@ -1,0 +1,8 @@
+compiler under test: dotnet ghul-compiler
+using 1 processes to run tests
+ 0% ✅ pass: integration-tests/project-settings/check-only
+50% ✅ pass: integration-tests/project-settings/library
+2 tests discovered
+2 tests enabled
+2/2 tests passed
+✅ all tests passed ✅

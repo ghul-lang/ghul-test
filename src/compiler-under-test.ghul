@@ -235,6 +235,83 @@ namespace Tester is
             return try_find_published_compiler(publish)
         si
 
+        // The compiler options a project test's settings ask for.
+        settings_options(test: TEST) -> LIST[string] static is
+            let result = LIST[string]()
+
+            if test.is_check_only then
+                result.add("--type-check")
+            fi
+
+            if test.is_library_build then
+                result.add("--library")
+            fi
+
+            return result
+        si
+
+        // The `dotnet build` arguments that give the compiler the options a
+        // project test's settings ask for. MSBuild has no command-line
+        // switch that adds to a project's `GhulOptions`, and a property set
+        // on the command line would replace one the project sets, so the
+        // options are `GhulOptions` items in a targets file MSBuild imports
+        // into the test's own project and no other. A type-checked build
+        // writes no assembly, so it stops after compiling rather than
+        // failing to copy one.
+        settings_arguments(test: TEST) -> LIST[string] is
+            let result = LIST[string]()
+
+            if !test.is_check_only /\ !test.is_library_build then
+                return result
+            fi
+
+            let projects = Directory.get_files(test.path, "*.ghulproj")
+
+            if projects.count != 1 then
+                return result
+            fi
+
+            result.add("-p:CustomAfterMicrosoftCommonTargets={_settings_targets}")
+            result.add("-p:GhulTestProjectFile={Path.get_file_name(projects[0])}")
+
+            if test.is_check_only then
+                result.add("-p:GhulTestCheckOnly=true")
+                result.add("-t:Compile")
+            fi
+
+            if test.is_library_build then
+                result.add("-p:GhulTestLibrary=true")
+            fi
+
+            return result
+        si
+
+        SETTINGS_TARGETS: string static =>
+            "<Project>\n"
+            "  <ItemGroup Condition=\"'$(MSBuildProjectFile)' == '$(GhulTestProjectFile)'\">\n"
+            "    <GhulOptions Include=\"--type-check\" Condition=\"'$(GhulTestCheckOnly)' == 'true'\" />\n"
+            "    <GhulOptions Include=\"--library\" Condition=\"'$(GhulTestLibrary)' == 'true'\" />\n"
+            "  </ItemGroup>\n"
+            "</Project>\n"
+
+        _known_settings_targets: string?
+
+        _settings_targets: string =>
+            _known_settings_targets ?? _write_settings_targets()
+
+        // Writes the targets file `settings_arguments` names, in a file of
+        // the run's own. Two builds that ask at once may each write one,
+        // which does no harm: the files are the same.
+        _write_settings_targets() -> string is
+            let path = Path.get_temp_file_name()
+
+            File.write_all_text(path, SETTINGS_TARGETS)
+
+            _known_settings_targets = path
+
+            return path
+        si
+
         /// The command that builds `test`, as a run executes it.
         ///
         /// - test: the test to build
@@ -282,6 +359,7 @@ namespace Tester is
                 options.remove_at(0)
                 options.add_range(["--v3"])
                 options.add_range(direct.options)
+                options.add_range(settings_options(test))
 
                 // Another target is given its libraries by the
                 // configuration, and references no assemblies.
@@ -306,6 +384,8 @@ namespace Tester is
                 if invariant_globalization then
                     arguments.add("-nodeReuse:false")
                 fi
+
+                arguments.add_range(settings_arguments(test))
 
                 let command = BUILD_COMMAND(_executable, arguments)
 

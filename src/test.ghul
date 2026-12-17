@@ -15,11 +15,20 @@ namespace Tester is
         // host error about a missing runtime configuration, which says
         // nothing about the test.
         is_library: bool =>
-            (project?.is_library ?? false) \/ flags.split([' ', '\t', '\r', '\n']) |> any(f => f =~ "--library")
+            (project?.is_library ?? false) \/ is_library_build \/ flags.split([' ', '\t', '\r', '\n']) |> any(f => f =~ "--library")
 
         // Set for a test whose program is built and not run: one that
         // cannot run where the tests do.
         is_build_only: bool public
+
+        // Set, in a project build, for a test whose settings ask for
+        // `--type-check`, which the compiler is given and `dotnet build`
+        // is not.
+        is_check_only: bool public
+
+        // Set, in a project build, for a test whose settings ask for
+        // `--library`, which the compiler is given and `dotnet build` is not.
+        is_library_build: bool public
 
         // The target the test is built for: said by its project where it is
         // one, or by its flags, and .NET where neither names one.

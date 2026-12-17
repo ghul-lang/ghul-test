@@ -294,7 +294,9 @@ namespace Tester is
             fi
 
             let settings = (run_settings ?? TEST_SETTINGS()).overridden_by(own)
-            let flags = settings.options.trim()
+            // A project build's flags are `dotnet build`'s; the settings that
+            // stand for compiler options reach the compiler another way.
+            let flags = if _compiler_under_test.is_dotnet_build then settings.builder_flags else settings.options.trim() fi
 
             // A test whose flags name its target is run in place under
             // build_targets, as it is without them: it is built for that one
@@ -358,6 +360,8 @@ namespace Tester is
             test.project = project
             test.is_build_only = !(settings.run ?? true)
 
+            project_settings(test, settings)
+
             if _compiler_under_test.build_directly /\ flags.trim().length == 0 then
                 let problem: string? mut = null
 
@@ -366,6 +370,15 @@ namespace Tester is
             fi
 
             queue_test(test)
+        si
+
+        // In a project build, the settings the compiler is given rather
+        // than `dotnet build`.
+        project_settings(test: TEST, settings: TEST_SETTINGS) is
+            if _compiler_under_test.is_dotnet_build then
+                test.is_check_only = settings.check_only ?? false
+                test.is_library_build = settings.library ?? false
+            fi
         si
 
         // A compiler build's flags with the loader the configuration gives
@@ -523,6 +536,8 @@ namespace Tester is
                 test.build_target = test_target
                 test.project = project
                 test.is_build_only = !(settings.run ?? true)
+
+                project_settings(test, settings)
 
                 if _compiler_under_test.is_dotnet_build then
                     if test_target == TestTarget.DOTNET then

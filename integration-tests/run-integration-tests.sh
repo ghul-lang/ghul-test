@@ -185,6 +185,49 @@ fi
 echo integration-tests/dotnet-build-direct: PASS
 
 
+echo integration-tests/project-settings...
+
+# check_only and library in a project test's test.json reach the compiler,
+# not dotnet build: check-only expects no binary, and library has no entry
+# point.
+TEST_PROCESSES=1 $RUNNER --config msbuild integration-tests/project-settings | tee actual-output
+
+if [ "${PIPESTATUS[0]}" != "0" ]; then
+    echo integration-tests/project-settings unexpectedly failed
+
+    exit 1
+fi
+
+if ! diff integration-tests/project-settings/expected-output actual-output ; then
+    echo integration-tests/project-settings output did not match expected output
+
+    exit 1
+fi
+
+echo integration-tests/project-settings: PASS
+
+
+echo integration-tests/project-settings-direct...
+
+# The same projects built with the compiler alone, once the run above has
+# restored them.
+TEST_PROCESSES=1 $RUNNER --config direct integration-tests/project-settings | tee actual-output
+
+if [ "${PIPESTATUS[0]}" != "0" ]; then
+    echo integration-tests/project-settings-direct unexpectedly failed
+
+    exit 1
+fi
+
+if ! diff integration-tests/project-settings/expected-direct-output actual-output ; then
+    echo integration-tests/project-settings-direct output did not match expected output
+
+    exit 1
+fi
+
+echo integration-tests/project-settings-direct: PASS
+
+
 echo integration-tests/removed-option...
 
 # The options a configuration replaced are refused, naming what to write instead.
