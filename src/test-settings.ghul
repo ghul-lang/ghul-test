@@ -221,12 +221,14 @@ namespace Tester is
                 words.add("--library")
             fi
 
-            if let more = flags /\ more.trim().length > 0 then
-                words.add(more.trim())
-            fi
+            words.add(builder_flags)
 
-            return words |> Ghul.Pipes.join(" ")
+            return words |> Ghul.Pipes.filter(w => w.length > 0) |> Ghul.Pipes.join(" ")
         si
+
+        /// The `flags` alone, trimmed, or empty. A project build gives these
+        /// to `dotnet build`, and `check_only` and `library` to the compiler.
+        builder_flags: string => (flags ?? "").trim()
 
         /// The options that go after everything else on a command line that
         /// builds for `target`, with a leading space, or nothing.
