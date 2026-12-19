@@ -40,17 +40,28 @@ namespace Tester is
         /// variant of one, built for another target is passed over.
         run_targets: Collections.List[TestTarget]? public
 
-        /// How many tests and variants were passed over for a target the run
-        /// does not cover.
+        /// How many of the shard's builds were skipped because their target
+        /// is not one the run covers. A build is one test built for one
+        /// target: a test built once is one build, a test with variants one
+        /// build per target.
         passed_over_count: int
 
-        /// How many tests the tag filter left out.
+        /// How many of the shard's builds were skipped for another reason,
+        /// which is reported before the run.
+        passed_over_for_reason_count: int => _passed_over_reasons.count
+
+        /// How many of the shard's builds the tag filter left out.
         filtered_out_count: int
 
-        /// How many tests are not built for a target the configuration's
-        /// `build_targets` names, because their own `build_targets` leave it
-        /// out.
-        left_out_target_count: int
+        // Counts the tests the tag filter leaves out, so each falls in
+        // exactly one shard.
+        _filtered_ordinal: int
+
+        /// Whether to report how the run is carried out: how many processes
+        /// run tests, and how the builds were made.
+        verbose: bool public
+
+        _process_count: int
 
         // Why variants were passed over other than for the run's targets.
         _passed_over_reasons: MutableList[string]
@@ -84,11 +95,7 @@ namespace Tester is
         progress: int
         count: int => _tests.count
 
-        // How many tests the run would hold were it not sharded. Summing this
-        // across the shards of a run shows none was dropped.
-        candidate_count: int => _candidate_ordinal
-
-        executed_count: int => _tests |> filter(t => t.has_executed) |> Ghul.Pipes.count()
+        disabled_count: int => _tests |> filter(t => t.result? /\ !t.has_executed) |> Ghul.Pipes.count()
         pass_count: int => _tests |> filter(t => t.has_passed) |> Ghul.Pipes.count()
         fail_count: int => _tests |> filter(t => t.has_failed) |> Ghul.Pipes.count()
 
@@ -115,7 +122,7 @@ namespace Tester is
 
             _compiler_under_test.start_fork_servers(actual_test_processes)
 
-            Std.write_line("using {actual_test_processes} processes to run tests")
+            _process_count = actual_test_processes
 
             _tests = LIST[TEST]()
             _undiscovered = LIST[string]()
@@ -136,8 +143,12 @@ namespace Tester is
 
             _progress_reporter.on_discovered(count)
 
+            if verbose then
+                Std.write_line("using {_process_count} processes to run tests")
+                report_direct_builds()
+            fi
+
             report_missing_disassembler()
-            report_direct_builds()
             report_passed_over()
 
             for test in _tests do
@@ -276,7 +287,14 @@ namespace Tester is
             let tags = get_tags(path)
 
             if !_tag_filter.matches(tags) then
-                filtered_out_count = filtered_out_count + 1
+                let filtered_ordinal = _filtered_ordinal
+
+                _filtered_ordinal = _filtered_ordinal + 1
+
+                if _shard.matches(filtered_ordinal) then
+                    filtered_out_count = filtered_out_count + build_count(path, has_settings)
+                fi
+
                 return
             fi
 
@@ -332,16 +350,16 @@ namespace Tester is
                 Directory.delete(stale_variants, true)
             fi
 
-            if !_covers(project?.test_target ?? TEST.named_target(flags) ?? TestTarget.DOTNET) then
-                passed_over_count = passed_over_count + 1
-                return
-            fi
-
             let ordinal = _candidate_ordinal
 
             _candidate_ordinal = _candidate_ordinal + 1
 
             if !_shard.matches(ordinal) then
+                return
+            fi
+
+            if !_covers(project?.test_target ?? TEST.named_target(flags) ?? TestTarget.DOTNET) then
+                passed_over_count = passed_over_count + 1
                 return
             fi
 
@@ -403,6 +421,28 @@ namespace Tester is
         // leading space so they append to a command line, or nothing.
         extra_flags(target: string) -> string =>
             if _target_flags.contains_key(target) then " {_target_flags[target]}" else "" fi
+
+        // How many builds the test at `path` would make: one per target its
+        // own build_targets name, else one per target the configuration's
+        // build_targets name, else one.
+        build_count(path: string, has_settings: bool) -> int is
+            let problem: string? mut = null
+
+            let own = if has_settings then TEST_SETTINGS.read(path, problem ref) else null fi
+
+            if let named = own?.build_targets then
+                return named.count
+            fi
+
+            let settings = (run_settings ?? TEST_SETTINGS()).overridden_by(own)
+            let flags = if _compiler_under_test.is_dotnet_build then settings.builder_flags else settings.options.trim() fi
+
+            if let targets = build_targets /\ !TEST.named_target_name(flags)? then
+                return targets.count
+            fi
+
+            return 1
+        si
 
         looks_like_test(path: string) -> bool =>
             File.exists("{path}/test.ghul") \/
@@ -479,10 +519,6 @@ namespace Tester is
                 if TEST.named_target(flags)? then
                     problem! = "{TEST_SETTINGS.FILE} names build_targets and its flags name a target too; a test with build_targets leaves the target to them"
                     return null
-                fi
-
-                if let wanted = build_targets /\ wanted |> any(target => !(named |> any(n => n =~ target))) then
-                    left_out_target_count = left_out_target_count + 1
                 fi
 
                 return named
@@ -608,21 +644,20 @@ namespace Tester is
                 Collections.SET[string]()
             fi
 
-        // A variant that cannot be built for its target in this run: counted
-        // with the others passed over, and its reason reported once.
+        // A variant that cannot be built for its target in this run: counted,
+        // and its reason reported once.
         pass_over(reason: string) is
-            passed_over_count = passed_over_count + 1
             _passed_over_reasons.add(reason)
         si
 
         // Why variants were passed over for a reason other than the run's
-        // targets, once each with how many. A test whose own build_targets
-        // leave out a target the configuration builds is not one of them:
-        // that is how a test says the target is not its point, so it is only
-        // counted.
+        // targets, once each with how many. A target the configuration builds
+        // that a test's own build_targets leave out is not one of them: that
+        // is how a test says the target is not its point, so it makes no
+        // build at all.
         report_passed_over() is
             for reason in _passed_over_reasons |> Ghul.Pipes.distinct() do
-                Std.write_line("passed over {_passed_over_reasons |> Ghul.Pipes.count(r => r =~ reason)} variant(s): {reason}")
+                Std.write_line("skipping {_passed_over_reasons |> Ghul.Pipes.count(r => r =~ reason)}: {reason}")
             od
         si
 

@@ -168,7 +168,7 @@ echo integration-tests/dotnet-build-direct...
 
 # The same project, built with the compiler alone: the run above restored the
 # runtime it references, so it qualifies.
-TEST_PROCESSES=1 $RUNNER --config direct integration-tests/dotnet-build | tee actual-output
+TEST_PROCESSES=1 $RUNNER --verbose --config direct integration-tests/dotnet-build | tee actual-output
 
 if [ "${PIPESTATUS[0]}" != "0" ]; then
     echo integration-tests/dotnet-build-direct unexpectedly failed
@@ -211,7 +211,7 @@ echo integration-tests/project-settings-direct...
 
 # The same projects built with the compiler alone, once the run above has
 # restored them.
-TEST_PROCESSES=1 $RUNNER --config direct integration-tests/project-settings | tee actual-output
+TEST_PROCESSES=1 $RUNNER --verbose --config direct integration-tests/project-settings | tee actual-output
 
 if [ "${PIPESTATUS[0]}" != "0" ]; then
     echo integration-tests/project-settings-direct unexpectedly failed
@@ -366,7 +366,7 @@ if grep -q "not run: .*support" actual-output ; then
     exit 1
 fi
 
-if ! grep -q "1/1 tests passed" actual-output ; then
+if ! grep -q "^1 ran: 1 passed, 0 failed$" actual-output ; then
     echo integration-tests/undiscovered did not still run the discovered test
 
     exit 1
@@ -1024,7 +1024,7 @@ if [ "${PIPESTATUS[0]}" != "0" ]; then
     exit 1
 fi
 
-if ! grep -q "0 tests discovered" actual-output ; then
+if ! grep -q "^0 ran: 0 passed, 0 failed$" actual-output ; then
     echo integration-tests/project-tests-target ran a project that does not list the target
 
     exit 1
@@ -1214,7 +1214,7 @@ expect_configuration_pass "target flags" --config with-target-flags ../target-fl
 
 expect_configuration_pass "run targets, passing a test over" --config wasm-only tests
 
-if ! grep -q "1 tests passed over for targets the configuration does not run" actual-output ; then
+if ! grep -q "^1 skipped: 1 for a target this run doesn't build$" actual-output ; then
     echo integration-tests/configurations: run targets did not pass the dotnet test over
     exit 1
 fi
@@ -1228,7 +1228,7 @@ fi
 
 expect_configuration_pass "build targets, resolving per-target expectations" --config build-targets ../build-targets
 
-if ! grep -q "pass: ../build-targets/hello\[dotnet\]" actual-output || ! grep -q "1 tests passed over" actual-output ; then
+if ! grep -q "pass: ../build-targets/hello\[dotnet\]" actual-output || ! grep -q "^1 skipped: 1 for a target this run doesn't build$" actual-output ; then
     echo integration-tests/configurations: build targets did not build the dotnet variant and pass the wasm one over
     exit 1
 fi
@@ -1242,14 +1242,14 @@ fi
 
 expect_configuration_pass "build targets, a test's own winning" --config build-targets ../own-build-targets
 
-if ! grep -q "^1 tests not built for a target their own build_targets leave out$" actual-output || grep -q "own-build-targets.*win over" actual-output ; then
+if ! grep -q "^1 ran: 1 passed, 0 failed$" actual-output || grep -q "skipped" actual-output || grep -q "own-build-targets.*win over" actual-output ; then
     echo integration-tests/configurations: build targets did not report the own build_targets of a test winning
     exit 1
 fi
 
 expect_configuration_pass "a tag filter leaving a test out" --config dotnet-only --tag no-such-tag ../own-build-targets
 
-if ! grep -q "^1 tests left out by the tag filter$" actual-output ; then
+if ! grep -q "^1 skipped: 1 left out by the tag filter$" actual-output ; then
     echo integration-tests/configurations: a tag filter did not count the test it left out
     exit 1
 fi
@@ -1267,7 +1267,7 @@ if ! grep -q "pass: settings-tests/inherits$" actual-output || ! grep -q "pass: 
     exit 1
 fi
 
-if ! grep -q "pass: settings-tests/variants\[dotnet\]" actual-output || ! grep -q "1 tests passed over" actual-output ; then
+if ! grep -q "pass: settings-tests/variants\[dotnet\]" actual-output || ! grep -q "^1 skipped: 1 for a target this run doesn't build$" actual-output ; then
     echo integration-tests/configurations: test settings did not build a variant per build target
     exit 1
 fi
@@ -1378,9 +1378,9 @@ fi
 # a response file with the test's sources and output, and the test's
 # directory. The served build fails, so the test is built again as before.
 rm -f integration-tests/configurations/compiler-arguments integration-tests/configurations/fork-server-arguments integration-tests/configurations/fork-requests
-(cd integration-tests/configurations && env -u CI TEST_PROCESSES=1 $CONFIG_RUNNER --config recorded-fork fork-tests 2>&1) > actual-output
+(cd integration-tests/configurations && env -u CI TEST_PROCESSES=1 $CONFIG_RUNNER --verbose --config recorded-fork fork-tests 2>&1) > actual-output
 
-if ! grep -q "^fork servers: 1 started, 1 build(s) served from a snapshot, 0 compiled cold$" actual-output ; then
+if ! grep -q "^1 fork servers compiled 1 of the [0-9]* builds: 1 from a snapshot, 0 cold$" actual-output ; then
     cat actual-output
     echo integration-tests/configurations: recorded-fork did not serve the third build from one fork server
     exit 1
@@ -1408,9 +1408,9 @@ rm -f integration-tests/configurations/fork-server-arguments integration-tests/c
 
 # The same for project builds of a target other than dotnet: the third
 # project's build goes to the fork server, run in its variant's directory.
-(cd integration-tests/configurations && env -u CI TEST_PROCESSES=1 $CONFIG_RUNNER --config recorded-fork-direct fork-projects 2>&1) > actual-output
+(cd integration-tests/configurations && env -u CI TEST_PROCESSES=1 $CONFIG_RUNNER --verbose --config recorded-fork-direct fork-projects 2>&1) > actual-output
 
-if ! grep -q "^fork servers: 1 started, 1 build(s) served from a snapshot, 0 compiled cold$" actual-output || ! grep -qx "directory $(pwd)/integration-tests/configurations/fork-projects/.targets-c-wasm" integration-tests/configurations/fork-requests || ! grep -qx "binary.wasm" integration-tests/configurations/fork-requests ; then
+if ! grep -q "^1 fork servers compiled 1 of the [0-9]* builds: 1 from a snapshot, 0 cold$" actual-output || ! grep -qx "directory $(pwd)/integration-tests/configurations/fork-projects/.targets-c-wasm" integration-tests/configurations/fork-requests || ! grep -qx "binary.wasm" integration-tests/configurations/fork-requests ; then
     cat actual-output
     cat integration-tests/configurations/fork-requests
     echo integration-tests/configurations: recorded-fork-direct did not serve the third project build from a fork server
@@ -1469,7 +1469,7 @@ fi
 
 rm -f integration-tests/configurations/compiler-arguments
 
-(cd integration-tests/configurations && env -u CI -u TEST_PROCESSES $CONFIG_RUNNER --config three-processes tests) | tee actual-output
+(cd integration-tests/configurations && env -u CI -u TEST_PROCESSES $CONFIG_RUNNER --verbose --config three-processes tests) | tee actual-output
 
 if ! grep -q "using 3 processes to run tests" actual-output ; then
     echo integration-tests/configurations: three-processes did not run three at once

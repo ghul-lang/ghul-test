@@ -1,7 +1,4 @@
-using 1 processes to run tests
  0% ✅ pass: integration-tests/project-tests/build-fail
 50% ✅ pass: integration-tests/project-tests/hello
-2 tests discovered
-2 tests enabled
-2/2 tests passed
+2 ran: 2 passed, 0 failed
 ✅ all tests passed ✅

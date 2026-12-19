@@ -280,26 +280,29 @@ namespace Tester is
             yrt
         si
 
-        /// Ends every server, writing how many builds were served from a
-        /// snapshot and how many were compiled cold.
-        shut_down() is
-            let served mut = 0
-            let cold mut = 0
+        /// How many servers were started.
+        started_count: int => _all.count
 
+        /// How many builds the servers compiled from a snapshot, once they
+        /// are shut down.
+        served_count: int
+
+        /// How many builds the servers compiled cold, once they are shut down.
+        cold_count: int
+
+        /// Ends every server, counting the builds each served from a snapshot
+        /// and compiled cold.
+        shut_down() is
             for server in _all do
                 if let summary = server.quit() then
                     let words = summary.split([' '])
 
                     if words.count == 5 then
-                        served = served + int.parse(words[2])
-                        cold = cold + int.parse(words[4])
+                        served_count = served_count + int.parse(words[2])
+                        cold_count = cold_count + int.parse(words[4])
                     fi
                 fi
             od
-
-            if _all.count > 0 then
-                Std.write_line("fork servers: {_all.count} started, {served} build(s) served from a snapshot, {cold} compiled cold")
-            fi
 
             try
                 IO.Directory.delete(_scratch, true)
