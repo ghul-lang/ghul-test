@@ -80,7 +80,17 @@ jobs:
     # which the release attaches beside it.
     needs: [version, native]
 
+    # This is the required check, and GitHub counts a skipped one as passed,
+    # so it runs, and fails, when a job it needs didn't succeed.
+    if: ${{ !cancelled() }}
+
     steps:
+    - name: Check the jobs this one needs
+      if: ${{ needs.version.result != 'success' || needs.native.result != 'success' }}
+      run: |
+        echo "version: ${{ needs.version.result }}, Native AOT runners: ${{ needs.native.result }}"
+        exit 1
+
     - uses: actions/checkout@v7
 
     # A ghul-cli project test builds for wasm, and its module runs under Node.
