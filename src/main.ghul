@@ -289,28 +289,7 @@ namespace Tester is
                 return if queue.undiscovered_count == 0 then 0 else 1 fi
             fi
 
-            if shard.is_whole then
-                Std.write_line("{queue.count} tests discovered")
-            else
-                Std.write_line(
-                    "{queue.count} of {queue.candidate_count} tests discovered "
-                    "for {shard.description}")
-            fi
-            Std.write_line("{queue.executed_count} tests enabled")
-
-            if queue.passed_over_count > 0 then
-                Std.write_line("{queue.passed_over_count} tests passed over for targets the configuration does not run")
-            fi
-
-            if queue.left_out_target_count > 0 then
-                Std.write_line("{queue.left_out_target_count} tests not built for a target their own build_targets leave out")
-            fi
-
-            if queue.filtered_out_count > 0 then
-                Std.write_line("{queue.filtered_out_count} tests left out by the tag filter")
-            fi
-
-            Std.write_line("{queue.pass_count}/{queue.executed_count} tests passed")
+            write_summary(queue, shard, compiler_under_test.fork_servers)
 
             for reason in queue.undiscovered do
                 Std.write_line("not run: {reason}")
@@ -327,9 +306,71 @@ namespace Tester is
                 return 1
             fi
 
-            Std.write_line("{cast char(10060)} {queue.fail_count} tests failed {cast char(10060)}")
+            Std.write_line("{cast char(10060)} {queue.fail_count} builds failed {cast char(10060)}")
 
             return 1
+        si
+
+        // The run's counts, each line accounting for the one above it. A
+        // test is a test directory; a build is one test built for one
+        // target, so a test with variants makes several.
+        write_summary(queue: TEST_QUEUE, shard: SHARD, fork_servers: FORK_SERVER_POOL?) static is
+            let tests = queue.shard_test_count
+            let built = tests - queue.uncovered_test_count - queue.unbuilt_test_count
+
+            let tests_parts = [
+                (built, "built"),
+                (queue.uncovered_test_count, "not built for any target this run covers"),
+                (queue.unbuilt_test_count, "not built for the reasons given above")
+            ]
+
+            if shard.is_whole then
+                Std.write_line(_parts("{tests} tests", tests_parts))
+            else
+                Std.write_line("{queue.candidate_count} tests in the run, {tests} of them in {shard.description}")
+                Std.write_line(_parts("{tests} tests in {shard.description}", tests_parts))
+            fi
+
+            if queue.filtered_out_count > 0 then
+                Std.write_line("{queue.filtered_out_count} more tests left out by the tag filter")
+            fi
+
+            Std.write_line("{queue.count} builds of those {built} tests, one for each test and target")
+
+            if queue.passed_over_count > 0 then
+                Std.write_line("{queue.passed_over_count} more builds passed over because their target isn't one this run covers")
+            fi
+
+            if queue.passed_over_for_reason_count > 0 then
+                Std.write_line("{queue.passed_over_for_reason_count} more builds passed over for the reasons given above")
+            fi
+
+            if let pool = fork_servers /\ pool.started_count > 0 then
+                Std.write_line(
+                    "{pool.started_count} fork servers compiled {pool.served_count + pool.cold_count} of the "
+                    "{queue.count} builds: {pool.served_count} from a snapshot, {pool.cold_count} cold")
+            fi
+
+            Std.write_line(
+                "{queue.count} builds: {queue.pass_count} passed, {queue.fail_count} failed"
+                "{if queue.disabled_count > 0 then ", {queue.disabled_count} disabled" else "" fi}")
+        si
+
+        // `head`, then each part that isn't zero: "12 tests: 10 built, 2 not built".
+        _parts(head: string, parts: (count: int, label: string)[]) -> string static is
+            let shown = LIST[string]()
+
+            for part in parts do
+                if part.count > 0 then
+                    shown.add("{part.count} {part.label}")
+                fi
+            od
+
+            if shown.count == 0 then
+                return head
+            fi
+
+            return "{head}: {shown |> Ghul.Pipes.join(", ")}"
         si
 
         // Which compiler a `dotnet build` run reaches for is otherwise invisible
