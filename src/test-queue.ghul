@@ -95,10 +95,6 @@ namespace Tester is
         progress: int
         count: int => _tests.count
 
-        // How many tests the run would hold were it not sharded. Summing this
-        // across the shards of a run shows none was dropped.
-        candidate_count: int => _candidate_ordinal
-
         disabled_count: int => _tests |> filter(t => t.result? /\ !t.has_executed) |> Ghul.Pipes.count()
         pass_count: int => _tests |> filter(t => t.has_passed) |> Ghul.Pipes.count()
         fail_count: int => _tests |> filter(t => t.has_failed) |> Ghul.Pipes.count()

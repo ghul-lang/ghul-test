@@ -350,7 +350,7 @@ namespace Tester is
             fi
         si
 
-        // `head`, then each part that isn't zero: "12 tests: 10 built, 2 not built".
+        // `head`, then each part that isn't zero: "5 skipped: 2 disabled, 3 left out by the tag filter".
         _parts(head: string, parts: (count: int, label: string)[]) -> string static is
             let shown = LIST[string]()
 
