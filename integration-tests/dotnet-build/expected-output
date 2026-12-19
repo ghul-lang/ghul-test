@@ -1,7 +1,4 @@
 compiler under test: dotnet ghul-compiler
-using 1 processes to run tests
  0% ✅ pass: integration-tests/dotnet-build/hello-world
-1 tests discovered
-1 tests enabled
-1/1 tests passed
+1 ran: 1 passed, 0 failed
 ✅ all tests passed ✅

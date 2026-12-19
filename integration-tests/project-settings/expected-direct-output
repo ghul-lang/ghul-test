@@ -3,7 +3,5 @@ using 1 processes to run tests
 building 2 of 2 test(s) directly, the rest with dotnet build
  0% ✅ pass: integration-tests/project-settings/check-only
 50% ✅ pass: integration-tests/project-settings/library
-2 tests discovered
-2 tests enabled
-2/2 tests passed
+2 ran: 2 passed, 0 failed
 ✅ all tests passed ✅

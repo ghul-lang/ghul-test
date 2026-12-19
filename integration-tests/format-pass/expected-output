@@ -1,7 +1,4 @@
-using 1 processes to run tests
  0% ✅ pass: integration-tests/format-pass/formatted-round-trip
 50% ✅ pass: integration-tests/format-pass/library-round-trip
-2 tests discovered
-2 tests enabled
-2/2 tests passed
+2 ran: 2 passed, 0 failed
 ✅ all tests passed ✅

@@ -1,9 +1,6 @@
-using 1 processes to run tests
  0% ❌ fail: integration-tests/run-exit-fail/wrong-status: binary exited with status 134, not 1:
     Unhandled exception. System.Exception: catching fire
        at $globals.entry()
     
-1 tests discovered
-1 tests enabled
-0/1 tests passed
+1 ran: 0 passed, 1 failed
 ❌ 1 tests failed ❌

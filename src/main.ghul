@@ -41,6 +41,10 @@ namespace Tester is
 
             let configuration_name: string? mut = null
 
+            // Whether to report how the run is carried out as well as its
+            // results.
+            let verbose mut = false
+
             // The compiler `--compiler` names, which overrides the one the
             // configuration names.
             let compiler_option: string? mut = null
@@ -104,6 +108,8 @@ namespace Tester is
                     fi
 
                     excluded_tags.add(arguments[i])
+                elif arg =~ "--verbose" then
+                    verbose = true
                 elif let replacement = REMOVED_OPTIONS.replacement(arg) then
                     Std.write_line("{arg} was removed in ghul-test 6.0.0: {replacement}")
                     return 1
@@ -231,7 +237,9 @@ namespace Tester is
                 if shard_spec? then
                     shard = SHARD.parse(shard_spec)
 
-                    Std.write_line("running {shard.description}")
+                    if verbose then
+                        Std.write_line("running {shard.description}")
+                    fi
                 else
                     shard = SHARD.whole()
                 fi
@@ -259,6 +267,7 @@ namespace Tester is
                     target_flags,
                     configuration.processes)
 
+            queue.verbose = verbose
             queue.run_targets = run_targets
             queue.build_targets = configuration.build_targets
             queue.run_settings = configuration.settings
@@ -279,6 +288,12 @@ namespace Tester is
 
             if let pool = compiler_under_test.fork_servers then
                 pool.shut_down()
+
+                if verbose /\ pool.started_count > 0 then
+                    Std.write_line(
+                        "{pool.started_count} fork servers compiled {pool.served_count + pool.cold_count} of the "
+                        "{queue.count} builds: {pool.served_count} from a snapshot, {pool.cold_count} cold")
+                fi
             fi
 
             if commands_file? then
@@ -289,7 +304,7 @@ namespace Tester is
                 return if queue.undiscovered_count == 0 then 0 else 1 fi
             fi
 
-            write_summary(queue, shard, compiler_under_test.fork_servers)
+            write_summary(queue, shard)
 
             for reason in queue.undiscovered do
                 Std.write_line("not run: {reason}")
@@ -306,54 +321,33 @@ namespace Tester is
                 return 1
             fi
 
-            Std.write_line("{cast char(10060)} {queue.fail_count} builds failed {cast char(10060)}")
+            Std.write_line("{cast char(10060)} {queue.fail_count} tests failed {cast char(10060)}")
 
             return 1
         si
 
-        // The run's counts, each line accounting for the one above it. A
-        // test is a test directory; a build is one test built for one
-        // target, so a test with variants makes several.
-        write_summary(queue: TEST_QUEUE, shard: SHARD, fork_servers: FORK_SERVER_POOL?) static is
-            let tests = queue.shard_test_count
-            let built = tests - queue.uncovered_test_count - queue.unbuilt_test_count
+        // The run's results, counted in builds: one test built for one
+        // target, in this shard. Each line adds up on its own.
+        write_summary(queue: TEST_QUEUE, shard: SHARD) static is
+            if !shard.is_whole then
+                Std.write_line(shard.description)
+            fi
 
-            let tests_parts = [
-                (built, "built"),
-                (queue.uncovered_test_count, "not built for any target this run covers"),
-                (queue.unbuilt_test_count, "not built for the reasons given above")
+            Std.write_line("{queue.pass_count + queue.fail_count} ran: {queue.pass_count} passed, {queue.fail_count} failed")
+
+            let skipped = [
+                (queue.disabled_count, "disabled"),
+                (queue.passed_over_count, "for a target this run doesn't build"),
+                (queue.passed_over_for_reason_count, "for the reasons given before the run"),
+                (queue.filtered_out_count, "left out by the tag filter")
             ]
 
-            if shard.is_whole then
-                Std.write_line(_parts("{tests} tests", tests_parts))
-            else
-                Std.write_line("{queue.candidate_count} tests in the run, {tests} of them in {shard.description}")
-                Std.write_line(_parts("{tests} tests in {shard.description}", tests_parts))
+            let skipped_count =
+                queue.disabled_count + queue.passed_over_count + queue.passed_over_for_reason_count + queue.filtered_out_count
+
+            if skipped_count > 0 then
+                Std.write_line(_parts("{skipped_count} skipped", skipped))
             fi
-
-            if queue.filtered_out_count > 0 then
-                Std.write_line("{queue.filtered_out_count} more tests left out by the tag filter")
-            fi
-
-            Std.write_line("{queue.count} builds of those {built} tests, one for each test and target")
-
-            if queue.passed_over_count > 0 then
-                Std.write_line("{queue.passed_over_count} more builds passed over because their target isn't one this run covers")
-            fi
-
-            if queue.passed_over_for_reason_count > 0 then
-                Std.write_line("{queue.passed_over_for_reason_count} more builds passed over for the reasons given above")
-            fi
-
-            if let pool = fork_servers /\ pool.started_count > 0 then
-                Std.write_line(
-                    "{pool.started_count} fork servers compiled {pool.served_count + pool.cold_count} of the "
-                    "{queue.count} builds: {pool.served_count} from a snapshot, {pool.cold_count} cold")
-            fi
-
-            Std.write_line(
-                "{queue.count} builds: {queue.pass_count} passed, {queue.fail_count} failed"
-                "{if queue.disabled_count > 0 then ", {queue.disabled_count} disabled" else "" fi}")
         si
 
         // `head`, then each part that isn't zero: "12 tests: 10 built, 2 not built".

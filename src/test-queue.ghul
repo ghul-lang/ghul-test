@@ -40,28 +40,28 @@ namespace Tester is
         /// variant of one, built for another target is passed over.
         run_targets: Collections.List[TestTarget]? public
 
-        /// How many builds of the shard's tests were passed over because
-        /// their target is not one the run covers. A test built once is one
-        /// build; a test with variants is one build per target.
+        /// How many of the shard's builds were skipped because their target
+        /// is not one the run covers. A build is one test built for one
+        /// target: a test built once is one build, a test with variants one
+        /// build per target.
         passed_over_count: int
 
-        /// How many builds of the shard's tests were passed over for another
-        /// reason, which is reported.
+        /// How many of the shard's builds were skipped for another reason,
+        /// which is reported before the run.
         passed_over_for_reason_count: int => _passed_over_reasons.count
 
-        /// How many tests the shard holds, built or not.
-        shard_test_count: int
-
-        /// How many of the shard's tests have no build in this run because
-        /// none of their targets is one the run covers.
-        uncovered_test_count: int
-
-        /// How many of the shard's tests have no build in this run for a
-        /// reason that is reported.
-        unbuilt_test_count: int
-
-        /// How many tests the tag filter left out.
+        /// How many of the shard's builds the tag filter left out.
         filtered_out_count: int
+
+        // Counts the tests the tag filter leaves out, so each falls in
+        // exactly one shard.
+        _filtered_ordinal: int
+
+        /// Whether to report how the run is carried out: how many processes
+        /// run tests, and how the builds were made.
+        verbose: bool public
+
+        _process_count: int
 
         // Why variants were passed over other than for the run's targets.
         _passed_over_reasons: MutableList[string]
@@ -126,7 +126,7 @@ namespace Tester is
 
             _compiler_under_test.start_fork_servers(actual_test_processes)
 
-            Std.write_line("using {actual_test_processes} processes to run tests")
+            _process_count = actual_test_processes
 
             _tests = LIST[TEST]()
             _undiscovered = LIST[string]()
@@ -147,8 +147,12 @@ namespace Tester is
 
             _progress_reporter.on_discovered(count)
 
+            if verbose then
+                Std.write_line("using {_process_count} processes to run tests")
+                report_direct_builds()
+            fi
+
             report_missing_disassembler()
-            report_direct_builds()
             report_passed_over()
 
             for test in _tests do
@@ -287,7 +291,14 @@ namespace Tester is
             let tags = get_tags(path)
 
             if !_tag_filter.matches(tags) then
-                filtered_out_count = filtered_out_count + 1
+                let filtered_ordinal = _filtered_ordinal
+
+                _filtered_ordinal = _filtered_ordinal + 1
+
+                if _shard.matches(filtered_ordinal) then
+                    filtered_out_count = filtered_out_count + build_count(path, has_settings)
+                fi
+
                 return
             fi
 
@@ -328,20 +339,7 @@ namespace Tester is
                 _candidate_ordinal = _candidate_ordinal + 1
 
                 if _shard.matches(variant_ordinal) then
-                    shard_test_count = shard_test_count + 1
-
-                    let queued_before = _tests.count
-                    let uncovered_before = passed_over_count
-
                     queue_variants(path, flags, tags, targets, settings)
-
-                    if _tests.count == queued_before then
-                        if passed_over_count - uncovered_before == targets.count then
-                            uncovered_test_count = uncovered_test_count + 1
-                        else
-                            unbuilt_test_count = unbuilt_test_count + 1
-                        fi
-                    fi
                 fi
 
                 return
@@ -364,11 +362,8 @@ namespace Tester is
                 return
             fi
 
-            shard_test_count = shard_test_count + 1
-
             if !_covers(project?.test_target ?? TEST.named_target(flags) ?? TestTarget.DOTNET) then
                 passed_over_count = passed_over_count + 1
-                uncovered_test_count = uncovered_test_count + 1
                 return
             fi
 
@@ -430,6 +425,28 @@ namespace Tester is
         // leading space so they append to a command line, or nothing.
         extra_flags(target: string) -> string =>
             if _target_flags.contains_key(target) then " {_target_flags[target]}" else "" fi
+
+        // How many builds the test at `path` would make: one per target its
+        // own build_targets name, else one per target the configuration's
+        // build_targets name, else one.
+        build_count(path: string, has_settings: bool) -> int is
+            let problem: string? mut = null
+
+            let own = if has_settings then TEST_SETTINGS.read(path, problem ref) else null fi
+
+            if let named = own?.build_targets then
+                return named.count
+            fi
+
+            let settings = (run_settings ?? TEST_SETTINGS()).overridden_by(own)
+            let flags = if _compiler_under_test.is_dotnet_build then settings.builder_flags else settings.options.trim() fi
+
+            if let targets = build_targets /\ !TEST.named_target_name(flags)? then
+                return targets.count
+            fi
+
+            return 1
+        si
 
         looks_like_test(path: string) -> bool =>
             File.exists("{path}/test.ghul") \/
@@ -644,7 +661,7 @@ namespace Tester is
         // build at all.
         report_passed_over() is
             for reason in _passed_over_reasons |> Ghul.Pipes.distinct() do
-                Std.write_line("passed over {_passed_over_reasons |> Ghul.Pipes.count(r => r =~ reason)} variant(s): {reason}")
+                Std.write_line("skipping {_passed_over_reasons |> Ghul.Pipes.count(r => r =~ reason)}: {reason}")
             od
         si
 
