@@ -168,5 +168,46 @@ namespace Tests is
 
             should(isa PASS(result)).be_true("", [])
         si
+
+        // Blocks every thread the pool has and queues more work behind them,
+        // as a suite's other tests do while each waits for its program, then
+        // runs a program that ends once it has read its input.
+        @Test()
+        RUNNER__wait__given_every_pool_thread_is_busy__still_sends_the_input() is
+            let directory = Directory.create_temp_subdirectory(null).full_name
+
+            File.write_all_text(Path.join(directory, "run.in"), "some input\n")
+
+            let test = TEST(directory, [], "", false, [])
+            let runner = RUNNER("dotnet", "dotnet", null, get_mock_COMPILER_UNDER_TEST(CompilerRunMode.CI), DISASSEMBLER(null), test)
+
+            let start_info = System.Diagnostics.ProcessStartInfo("cat")
+            start_info.redirect_standard_input = true
+            start_info.redirect_standard_output = true
+            start_info.redirect_standard_error = true
+            start_info.use_shell_execute = false
+
+            let release = System.Threading.ManualResetEventSlim(false)
+
+            try
+                for _ in 0..500 do
+                    System.Threading.ThreadPool.queue_user_work_item((_: object?) => release.wait())
+                od
+
+                // Frees the pool once the program has had its time, so that
+                // a runner that depends on the pool fails here, not hangs.
+                Concurrency.start(() is release.wait(10000); release.set() si)
+
+                let process = use System.Diagnostics.Process.start(start_info)!
+
+                let exit_code = runner.wait(process, "cat", 5000, "run.out", null, "run.in", null, TIMING())
+
+                should(exit_code).be(0, "", [])
+                should(File.read_all_text(Path.join(directory, "run.out"))).be("some input\n", "", [])
+            finally
+                release.set()
+                Directory.delete(directory, true)
+            yrt
+        si
     si
 si
