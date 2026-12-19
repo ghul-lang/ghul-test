@@ -1501,11 +1501,15 @@ namespace Tester is
         ) -> int is
             timing.mark_started(now_ms())
 
+            // What talks to the program runs on threads of its own, not the
+            // pool's: the tests running at once hold the pool's threads while
+            // each waits for a program, and work queued behind them can start
+            // many seconds late.
             let reading_out =
                 if let session = session_file_name then
-                    Concurrency.Future.run(() -> string => drive_session(process, session, timing))
+                    Concurrency.start(() -> string => drive_session(process, session, timing))
                 else
-                    Concurrency.Future.run(() -> string => drain_output(process, timing))
+                    Concurrency.start(() -> string => drain_output(process, timing))
                 fi
 
             let reading_err = process.standard_error.read_to_end_async()
@@ -1527,7 +1531,7 @@ namespace Tester is
             timing.mark_finished(now_ms())
 
             if out_file_name? then
-                write_all_text(out_file_name, reading_out.result)
+                write_all_text(out_file_name, reading_out.join())
             fi
 
             if err_file_name? then
@@ -1618,7 +1622,7 @@ namespace Tester is
             return transcript.to_string()
         si
 
-        // Written from a task of its own so that input the program never reads
+        // Written from a thread of its own so that input the program never reads
         // bounds nothing: a payload past the pipe buffer would otherwise block
         // here for as long as the program declined to read it. A program that
         // exits first breaks the pipe, which is an ordinary end to a run rather
@@ -1632,14 +1636,13 @@ namespace Tester is
 
             let text = read_all_text(in_file_name)
 
-            let _ =
-                Concurrency.Future.run(() is
-                    try
-                        process.standard_input.write(text)
-                        process.standard_input.close()
-                    catch e: Exception
-                    yrt
-                si)
+            Concurrency.start(() is
+                try
+                    process.standard_input.write(text)
+                    process.standard_input.close()
+                catch e: Exception
+                yrt
+            si)
         si
 
         add_fail(message: string) is
