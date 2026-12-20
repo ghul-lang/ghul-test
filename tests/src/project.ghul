@@ -47,6 +47,29 @@ namespace Tests is
         si
 
         @Test()
+        PROJECT__read__given_an_object__runs_the_program_it_names() is
+            let project = read("{{ \"name\": \"query\", \"kind\": \"object\", \"runs\": \"out/main\" }}", null)!
+
+            should(project.target =~ "llvm").be_true(project.target, [])
+            should(project.binary_path_relative_to_test_folder =~ "out/main").be_true(project.binary_path_relative_to_test_folder, [])
+            should(project.has_program).be_true("", [])
+        si
+
+        @Test()
+        PROJECT__read__given_an_object_that_names_no_program__does_not_run_it() is
+            let project = read("{{ \"name\": \"query\", \"kind\": \"object\" }}", null)!
+
+            should(project.binary_path_relative_to_test_folder =~ Path.join(["out", "llvm", "query.o"])).be_true(project.binary_path_relative_to_test_folder, [])
+            should(project.has_program).be_false("", [])
+        si
+
+        @Test()
+        PROJECT__read__given_a_library__does_not_run_it() is
+            should(read("{{ \"name\": \"helper\", \"kind\": \"library\" }}", null)!.has_program).be_false("", [])
+            should(read("{{ \"name\": \"app\" }}", null)!.has_program).be_true("", [])
+        si
+
+        @Test()
         PROJECT__read__given_a_collection_or_workspace__is_not_a_test() is
             should(read("{{ \"kind\": \"collection\" }}", null)?).be_false("", [])
             should(read("{{ \"kind\": \"workspace\", \"members\": [\"a\"] }}", null)?).be_false("", [])
