@@ -50,17 +50,17 @@ namespace Tests is
 
         @Test()
         PROJECT__test_target__given_llvm__is_llvm() is
-            should(PROJECT("hello", "llvm", false).test_target =~ TestTarget.LLVM).be_true("", [])
+            should(PROJECT("hello", "llvm", false, false, null).test_target =~ TestTarget.LLVM).be_true("", [])
         si
 
         @Test()
         PROJECT__binary_path__given_llvm__has_no_extension() is
-            should(PROJECT("hello", "llvm", false).binary_path_relative_to_test_folder =~ IO.Path.join(["out", "llvm", "hello"])).be_true("", [])
+            should(PROJECT("hello", "llvm", false, false, null).binary_path_relative_to_test_folder =~ IO.Path.join(["out", "llvm", "hello"])).be_true("", [])
         si
 
         @Test()
         PROJECT__binary_path__given_wasm__is_the_module() is
-            should(PROJECT("hello", "wasm", false).binary_path_relative_to_test_folder =~ IO.Path.join(["out", "wasm", "hello.wasm"])).be_true("", [])
+            should(PROJECT("hello", "wasm", false, false, null).binary_path_relative_to_test_folder =~ IO.Path.join(["out", "wasm", "hello.wasm"])).be_true("", [])
         si
 
         @Test()

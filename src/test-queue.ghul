@@ -376,7 +376,7 @@ namespace Tester is
                 )
 
             test.project = project
-            test.is_build_only = !(settings.run ?? true)
+            test.is_build_only = !(settings.run ?? true) \/ !(project?.has_program ?? true)
 
             project_settings(test, settings)
 
@@ -571,7 +571,7 @@ namespace Tester is
                 test.name = "{path}[{target}]"
                 test.build_target = test_target
                 test.project = project
-                test.is_build_only = !(settings.run ?? true)
+                test.is_build_only = !(settings.run ?? true) \/ !(project?.has_program ?? true)
 
                 project_settings(test, settings)
 

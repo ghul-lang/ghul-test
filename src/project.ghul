@@ -10,7 +10,14 @@ namespace Tester is
 
     /// A test that is a `ghul-project.json` project, built by ghul-cli for
     /// one target.
-    class PROJECT(name: string, target: string, is_library: bool) is
+    ///
+    /// - name: the project's name
+    /// - target: the target it is built for
+    /// - is_library: whether it builds a library, which isn't run
+    /// - is_object: whether it builds an object file for a C program to link
+    /// - runs: the program an object project's build links, relative to the
+    ///   test directory, or null where its manifest doesn't name one
+    class PROJECT(name: string, target: string, is_library: bool, is_object: bool, runs: string?) is
         /// The file whose presence makes a directory a project test.
         MANIFEST: string static => "ghul-project.json"
 
@@ -21,11 +28,20 @@ namespace Tester is
         /// The built program, relative to the test directory: ghul-cli
         /// writes a target's output to `out/<target>/`, named after the
         /// project. A wasm program's loader sits beside the module, and a
-        /// native program has no extension.
+        /// native program has no extension. An object project's program is the
+        /// one its manifest's `runs` names; without that, only the object is
+        /// written.
         binary_path_relative_to_test_folder: string =>
-            Path.join(["out", target, "{name}{_extension}"])
+            runs ?? Path.join(["out", target, "{name}{_extension}"])
+
+        /// Whether the project writes a program to run: an object project that
+        /// doesn't name one, like a library, is built and not run.
+        has_program: bool => !is_library /\ (!is_object \/ runs?)
 
         _extension: string =>
+            if is_object then ".o" else _program_extension fi
+
+        _program_extension: string =>
             case test_target
             when TestTarget.WASM then ".wasm"
             when TestTarget.LLVM then ""
@@ -60,6 +76,8 @@ namespace Tester is
                 return null
             fi
 
+            let kind = _string(root, "kind")
+            let is_object = kind? /\ kind =~ "object"
             let name = _string(root, "name")
 
             if !name? then
@@ -78,9 +96,10 @@ namespace Tester is
                 od
             fi
 
-            // ghul-cli builds a manifest that lists no targets for wasm.
+            // ghul-cli builds a manifest that lists no targets for wasm, and
+            // an object for llvm, the only target that has them.
             if targets.count == 0 then
-                targets.add("wasm")
+                targets.add(if is_object then "llvm" else "wasm" fi)
             fi
 
             let target mut = targets[0]
@@ -93,9 +112,7 @@ namespace Tester is
                 target = wanted
             fi
 
-            let kind = _string(root, "kind")
-
-            return PROJECT(name, target, kind? /\ kind =~ "library")
+            return PROJECT(name, target, kind? /\ kind =~ "library", is_object, if is_object then _string(root, "runs") else null fi)
         si
 
         _parse(path: string, problem: string? ref) -> JsonDocument? static is
