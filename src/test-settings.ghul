@@ -173,17 +173,19 @@ namespace Tester is
             for element in value.enumerate_array() do
                 let name = if element.value_kind == JsonValueKind.STRING then element.get_string() ?? "" else "" fi
 
-                if !TEST_TARGETS.of(name)? then
+                let canonical = TEST_TARGETS.canonical_name(name)
+
+                if !canonical? then
                     problem! = "{where}: build_targets names {name}, which is not a target ghul-test can run"
                     return null
                 fi
 
-                if names.contains(name) then
+                if names.contains(canonical) then
                     problem! = "{where}: build_targets names {name} twice"
                     return null
                 fi
 
-                names.add(name)
+                names.add(canonical)
             od
 
             if names.count == 0 then
@@ -233,6 +235,6 @@ namespace Tester is
         /// The options that go after everything else on a command line that
         /// builds for `target`, with a leading space, or nothing.
         last_options(target: string?) -> string =>
-            if let level = optimise /\ target? /\ target =~ "llvm" then " --optimise {level}" else "" fi
+            if let level = optimise /\ target? /\ TEST_TARGETS.are_same(target, "llvm") then " --optimise {level}" else "" fi
     si
 si

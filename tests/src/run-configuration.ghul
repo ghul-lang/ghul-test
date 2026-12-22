@@ -221,6 +221,27 @@ namespace Tests is
         si
 
         @Test()
+        RUN_CONFIGURATION__read__given_native__reads_it_as_llvm() is
+            let file = a_file(
+                "{{ \"configurations\": {{ \"local\": {{ \"compiler\": {{ \"publish\": \"publish\" }}, "
+                "\"run_targets\": [\"native\"], \"build_targets\": [\"wasm\", \"native\"], "
+                "\"targets\": {{ \"native\": {{ \"flags\": \"--optimise 0\" }} }} }} }} }}")
+
+            let local = RUN_CONFIGURATION.read(file, "local")
+
+            should(local.run_targets![0] == TestTarget.LLVM).be_true("", [])
+            should(local.build_targets![1] =~ "llvm").be_true("", [])
+            should(local.target_flags.contains_key("llvm")).be_true("", [])
+        si
+
+        @Test()
+        RUN_CONFIGURATION__read__given_native_and_llvm__says_the_target_is_named_twice() is
+            let file = a_file("{{ \"configurations\": {{ \"local\": {{ \"compiler\": {{ \"publish\": \"publish\" }}, \"build_targets\": [\"llvm\", \"native\"] }} }} }}")
+
+            should(read_problem(file, "local")).contain("build_targets names native twice", "", [])
+        si
+
+        @Test()
         RUN_CONFIGURATION__read__given_no_run_targets__covers_every_target() is
             let file = a_file("{{ \"configurations\": {{ \"local\": {{ \"compiler\": {{ \"publish\": \"publish\" }} }} }} }}")
 

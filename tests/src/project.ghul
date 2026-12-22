@@ -47,6 +47,30 @@ namespace Tests is
         si
 
         @Test()
+        PROJECT__read__given_native__builds_for_it_into_its_own_directory() is
+            let project = read("{{ \"name\": \"app\", \"targets\": [\"native\", \"wasm\"] }}", null)!
+
+            should(project.target =~ "native").be_true(project.target, [])
+            should(project.test_target =~ TestTarget.LLVM).be_true("", [])
+            should(project.binary_path_relative_to_test_folder =~ Path.join(["out", "native", "app"])).be_true(project.binary_path_relative_to_test_folder, [])
+        si
+
+        @Test()
+        PROJECT__read__asked_for_native_or_llvm__finds_either_as_the_manifest_spells_it() is
+            let native = "{{ \"name\": \"app\", \"targets\": [\"wasm\", \"native\"] }}"
+            let llvm = "{{ \"name\": \"app\", \"targets\": [\"wasm\", \"llvm\"] }}"
+
+            should(read(native, "llvm")!.target =~ "native").be_true("", [])
+            should(read(native, "native")!.target =~ "native").be_true("", [])
+            should(read(llvm, "native")!.target =~ "llvm").be_true("", [])
+        si
+
+        @Test()
+        PROJECT__read__asked_for_a_target_it_does_not_list__is_not_a_test() is
+            should(read("{{ \"name\": \"app\", \"targets\": [\"wasm\"] }}", "native")?).be_false("", [])
+        si
+
+        @Test()
         PROJECT__read__given_an_object__runs_the_program_it_names() is
             let project = read("{{ \"name\": \"query\", \"kind\": \"object\", \"runs\": \"out/main\" }}", null)!
 

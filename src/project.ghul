@@ -12,7 +12,7 @@ namespace Tester is
     /// one target.
     ///
     /// - name: the project's name
-    /// - target: the target it is built for
+    /// - target: the target it is built for, as its manifest spells it
     /// - is_library: whether it builds a library, which isn't run
     /// - is_object: whether it builds an object file for a C program to link
     /// - runs: the program an object project's build links, relative to the
@@ -49,7 +49,8 @@ namespace Tester is
             esac
 
         /// The project in `path`, built for `wanted_target` where that is
-        /// given and for its first target otherwise. Null, with the reason
+        /// given and for its first target otherwise. `native` and `llvm` name
+        /// the same target, whichever of them the manifest lists. Null, with the reason
         /// in `problem`, where the manifest cannot be read or does not list
         /// the target.
         ///
@@ -105,11 +106,13 @@ namespace Tester is
             let target mut = targets[0]
 
             if let wanted: string = wanted_target then
-                if !targets.contains(wanted) then
+                let listed = targets |> Ghul.Pipes.find(t => TEST_TARGETS.are_same(t, wanted))
+
+                if !listed? then
                     return null
                 fi
 
-                target = wanted
+                target = listed
             fi
 
             return PROJECT(name, target, kind? /\ kind =~ "library", is_object, if is_object then _string(root, "runs") else null fi)

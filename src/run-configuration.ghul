@@ -280,15 +280,17 @@ namespace Tester is
                 for element in build_targets.enumerate_array() do
                     let target_name = if element.value_kind == JsonValueKind.STRING then element.get_string() ?? "" else "" fi
 
-                    if !TEST_TARGETS.of(target_name)? then
+                    let canonical = TEST_TARGETS.canonical_name(target_name)
+
+                    if !canonical? then
                         throw Exception("{file}: {name}: build_targets names {target_name}, which is not a target ghul-test can run")
                     fi
 
-                    if built.contains(target_name) then
+                    if built.contains(canonical) then
                         throw Exception("{file}: {name}: build_targets names {target_name} twice")
                     fi
 
-                    built.add(target_name)
+                    built.add(canonical)
                 od
 
                 if built.count == 0 then
@@ -306,15 +308,17 @@ namespace Tester is
                 fi
 
                 for target in targets.enumerate_object() do
-                    if !TEST_TARGETS.of(target.name)? then
+                    let target_name = TEST_TARGETS.canonical_name(target.name)
+
+                    if !target_name? then
                         throw Exception("{file}: {name}: {target.name} is not a target ghul-test can run")
                     fi
 
-                    target_flags[target.name] = TARGET_LIBRARIES.flags(target.value, base, "{file}: {name}: {target.name}")
-                    package_flags[target.name] = TARGET_LIBRARIES.package_flags(target.value, base, "{file}: {name}: {target.name}")
+                    target_flags[target_name] = TARGET_LIBRARIES.flags(target.value, base, "{file}: {name}: {target.name}")
+                    package_flags[target_name] = TARGET_LIBRARIES.package_flags(target.value, base, "{file}: {name}: {target.name}")
 
                     if let loader = TARGET_LIBRARIES.loader(target.value, base, "{file}: {name}: {target.name}") then
-                        target_loaders[target.name] = loader
+                        target_loaders[target_name] = loader
                     fi
                 od
             fi
