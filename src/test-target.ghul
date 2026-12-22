@@ -19,6 +19,9 @@ namespace Tester is
         /// file spell them.
         names: ARRAY[string] static => ["dotnet", "wasm", "llvm"]
 
+        /// The other name of the llvm target: ghul-cli's name for it.
+        NATIVE: string static => "native"
+
         /// The name `target` is known by, as `--target` spells it.
         name_of(target: TestTarget) -> string static =>
             case target
@@ -28,16 +31,26 @@ namespace Tester is
             esac
 
         /// The target `name` names, or null where it names none ghul-test
-        /// knows how to run.
+        /// knows how to run. `native` is another name for `llvm`.
         of(name: string) -> TestTarget? static =>
             if name =~ "dotnet" then
                 TestTarget.DOTNET
             elif name =~ "wasm" then
                 TestTarget.WASM
-            elif name =~ "llvm" then
+            elif name =~ "llvm" \/ name =~ NATIVE then
                 TestTarget.LLVM
             else
                 null
             fi
+
+        /// The name `--target` spells the target that `name` names, which is
+        /// `name` itself unless it is another name for the target. Null where
+        /// it names none ghul-test knows how to run.
+        canonical_name(name: string) -> string? static =>
+            if let target = of(name) then name_of(target) else null fi
+
+        /// Whether `left` and `right` name the same target.
+        are_same(left: string, right: string) -> bool static =>
+            (canonical_name(left) ?? left) =~ (canonical_name(right) ?? right)
     si
 si
