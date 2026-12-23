@@ -3,6 +3,7 @@ namespace Tester is
     use IO.Path
     use IO.Std
 
+    use Collections.Iterable
     use Collections.LIST
     use Collections.MAP
 
@@ -78,15 +79,20 @@ namespace Tester is
         si
 
         /// Builds the response file `response_file` in `directory`, or
-        /// gives null where the server did not answer within `timeout`
-        /// milliseconds, after which it is stopped.
+        /// gives null where the server has ended, or did not answer within
+        /// `timeout` milliseconds, after which it is stopped.
         ///
         /// - response_file: the build's arguments, one a line
         /// - directory: the directory the build runs in
         /// - timeout: how long the build may take, in milliseconds
         build(response_file: string, directory: string, timeout: int) -> FORK_BUILD? is
-            _process.standard_input.write("{response_file}\t{directory}\n")
-            _process.standard_input.flush()
+            try
+                _process.standard_input.write("{response_file}\t{directory}\n")
+                _process.standard_input.flush()
+            catch e: IO.IOException
+                is_alive = false
+                return null
+            yrt
 
             let output = Text.StringBuilder()
             let deadline = RUNNER.now_ms() + long(timeout)
@@ -200,6 +206,12 @@ namespace Tester is
 
             IO.Directory.create_directory(_scratch)
         si
+
+        /// Whether tests with these arguments can share a server: false where
+        /// one names a source file by a relative path, which each test reads
+        /// from its own directory and a server can't.
+        can_share(arguments: Iterable[string]) -> bool static =>
+            !(arguments |> Ghul.Pipes.any((a: string) => a.ends_with(".ghul") /\ !Path.is_path_rooted(a)))
 
         /// Builds a test with a fork server, or gives null where no server is
         /// free for its arguments, in which case it is built as before.

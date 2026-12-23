@@ -543,6 +543,11 @@ namespace Tester is
             fi
 
             let shared = LIST[string](arguments |> filter(a => a.length > 0))
+
+            if !FORK_SERVER_POOL.can_share(shared) then
+                return null
+            fi
+
             let request = runner.get_path("fork-request.rsp")
             let lines = LIST[string](shared |> map(a => _response_line(a)))
 
