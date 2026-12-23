@@ -1237,6 +1237,10 @@ namespace Tester is
                     break
                 fi
 
+                if _compiler_under_test.is_ghul_cli /\ OLD_TARGET_NAME.is_warning(line) then
+                    continue
+                fi
+
                 builder.append(line)
                 builder.append("\n")
             od

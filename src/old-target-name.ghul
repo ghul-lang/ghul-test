@@ -1,0 +1,21 @@
+namespace Tester is
+    /// The warning ghul-cli 13 gives a build that meets the native target's
+    /// old name, `llvm`. ghul-test asks for a target by the name a project's
+    /// manifest lists, so the warning is about the manifest and not about
+    /// the program under test, and ghul-cli before 13 can read only the old
+    /// name.
+    class OLD_TARGET_NAME is
+        // ghul-cli warns once a build, about the first it meets: the target
+        // it is asked for, or the one the manifest names when it is asked
+        // for another.
+        _warnings: string[] static => [
+            "ghul: warning: --target llvm: renamed to native",
+            "ghul: warning: ghul-project.json: llvm: renamed to native"
+        ]
+
+        /// Whether `line` of a ghul-cli build's output is that warning, and
+        /// nothing else.
+        is_warning(line: string) -> bool static =>
+            _warnings |> Ghul.Pipes.any(warning => line.trim_end(['\r']) =~ warning)
+    si
+si
