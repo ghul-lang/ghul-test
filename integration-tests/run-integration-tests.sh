@@ -1105,6 +1105,40 @@ fi
 
 echo integration-tests/own-build-targets: PASS
 
+echo integration-tests/spread...
+
+# Two runs that divide a suite between their targets with --spread build each
+# test once between them. A test whose test.json names its targets is not
+# divided.
+spread_built=0
+
+for target in dotnet wasm ; do
+    TEST_PROCESSES=1 $RUNNER --config "spread-$target" --spread dotnet,wasm --commands spread-commands integration-tests/execution-pass integration-tests/own-build-targets | tee actual-output
+    spread_built=$((spread_built + $(grep -c execution-pass spread-commands || true)))
+
+    if [ "$target" = dotnet ] && ! grep -q own-build-targets spread-commands ; then
+        echo integration-tests/spread left out a test that names its targets
+
+        exit 1
+    fi
+done
+
+rm -f spread-commands
+
+if [ "$spread_built" != 1 ] ; then
+    echo "integration-tests/spread built the test $spread_built times, not once"
+
+    exit 1
+fi
+
+if $RUNNER --spread dotnet integration-tests/execution-pass > actual-output ; then
+    echo integration-tests/spread accepted a single target
+
+    exit 1
+fi
+
+echo integration-tests/spread: PASS
+
 echo integration-tests/own-build-targets-unknown...
 
 # build_targets naming something ghul-test cannot run is reported rather
