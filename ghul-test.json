@@ -20,6 +20,15 @@
             "extends": "tool",
             "ildasm": "bin/Debug/net10.0/runtimes/linux-x64/native/ildasm"
         },
+        "spread-dotnet": {
+            "extends": "tool",
+            "build_targets": ["dotnet", "wasm"],
+            "run_targets": ["dotnet"]
+        },
+        "spread-wasm": {
+            "extends": "spread-dotnet",
+            "run_targets": ["wasm"]
+        },
         "extra-define": {
             "extends": "tool",
             "targets": { "dotnet": { "flags": "--define extra" } }

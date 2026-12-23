@@ -1,0 +1,73 @@
+namespace Tester is
+    use Ghul.Exception
+
+    use Collections.LIST
+
+    use IO.Path
+
+    // Targets a suite is divided between, each test built for one of them, so
+    // that several runs cover every test once rather than once per target.
+    //
+    // A test's own directory name picks its target. The choice is then the same
+    // in every run and on every machine, however the paths are given and
+    // whatever tests are added around it, so a failure repeats.
+    class SPREAD(targets: Collections.List[TestTarget] private) is
+        none() -> SPREAD static => SPREAD(LIST[TestTarget]())
+
+        // Whether a run building for `target` builds the test at `path`: always
+        // where `target` is not one the suite is divided between.
+        builds(path: string, target: TestTarget) -> bool is
+            for candidate in _targets do
+                if candidate == target then
+                    return target_of(path) == target
+                fi
+            od
+
+            return true
+        si
+
+        // The target the test at `path` is built for.
+        target_of(path: string) -> TestTarget =>
+            _targets[int(hash(name_of(path)) % ulong(_targets.count))]
+
+        name_of(path: string) -> string static is
+            let full = Path.get_full_path(path).trim_end(Path.directory_separator_char)
+
+            return Path.get_file_name(full) ?? full
+        si
+
+        // 32-bit FNV-1a, with its high half folded into its low. A string's own
+        // hash code differs from one process to the next.
+        hash(text: string) -> ulong static is
+            let result mut = 2_166_136_261UL
+
+            for c in text do
+                result = ((result ^ ulong(c)) * 16_777_619UL) & 0xFFFF_FFFFUL
+            od
+
+            return result ^ (result / 65_536UL)
+        si
+
+        parse(spec: string) -> SPREAD static is
+            let targets = LIST[TestTarget]()
+
+            for name in spec.split([',']) do
+                if let target = TEST_TARGETS.of(name.trim()) then
+                    if targets.contains(target) then
+                        throw Exception("--spread names {name.trim()} twice")
+                    fi
+
+                    targets.add(target)
+                else
+                    throw Exception("--spread names '{name.trim()}', which is not a target ghul-test can run")
+                fi
+            od
+
+            if targets.count < 2 then
+                throw Exception("--spread wants two or more targets, for example dotnet,llvm: got '{spec}'")
+            fi
+
+            return SPREAD(targets)
+        si
+    si
+si

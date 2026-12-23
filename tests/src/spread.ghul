@@ -1,0 +1,97 @@
+namespace Tests is
+    use Ghul.Exception
+
+    use Ghul.Pipes
+    use Tester
+
+    use TestClass = Microsoft.VisualStudio.TestTools.UnitTesting.TestClassAttribute
+    use Test = Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute
+
+    @TestClass()
+    class SPREAD_Should is
+        init() is si
+
+        all_targets: TestTarget[] => [TestTarget.DOTNET, TestTarget.WASM, TestTarget.LLVM]
+
+        @Test()
+        SPREAD__builds__each_test_for_exactly_one_of_the_targets() is
+            let spread = SPREAD.parse("dotnet,wasm,llvm")
+
+            for i in 0..1000 do
+                should(all_targets |> count(t => spread.builds("suite/test-{i}", t))).be(1, "", [])
+            od
+        si
+
+        @Test()
+        SPREAD__builds__a_target_the_suite_is_not_divided_between_always() is
+            let spread = SPREAD.parse("dotnet,llvm")
+
+            for i in 0..100 do
+                should(spread.builds("suite/test-{i}", TestTarget.WASM)).be_true("", [])
+            od
+        si
+
+        @Test()
+        SPREAD__none__builds_every_target() is
+            should(all_targets |> all(t => SPREAD.none().builds("suite/a-test", t))).be_true("", [])
+        si
+
+        // Runs of one suite on different machines, or of different releases of
+        // ghul-test, have to agree, or a test is built nowhere.
+        @Test()
+        SPREAD__hash__is_the_same_in_every_run() is
+            should(SPREAD.hash("") == 2_166_103_257UL).be_true("{SPREAD.hash("")}", [])
+            should(SPREAD.hash("a") == 3_826_044_192UL).be_true("{SPREAD.hash("a")}", [])
+        si
+
+        @Test()
+        SPREAD__target_of__does_not_depend_on_how_the_path_is_given() is
+            let spread = SPREAD.parse("dotnet,wasm,llvm")
+
+            for i in 0..50 do
+                let expected = spread.target_of("suite/test-{i}")
+
+                should(spread.target_of("./suite/test-{i}/") == expected).be_true("", [])
+                should(spread.target_of("/elsewhere/test-{i}") == expected).be_true("", [])
+            od
+        si
+
+        @Test()
+        SPREAD__target_of__divides_a_suite_about_evenly() is
+            for spec in ["dotnet,llvm", "dotnet,wasm,llvm"] do
+                let spread = SPREAD.parse(spec)
+                let share = 3000 / spec.split([',']).count
+
+                for name in spec.split([',']) do
+                    let built = 0..3000 |> count(i => TEST_TARGETS.name_of(spread.target_of("suite/some-test-{i}")) =~ name)
+
+                    should(built > share * 9 / 10 /\ built < share * 11 / 10).be_true("{spec}: {name} builds {built} of 3000", [])
+                od
+            od
+        si
+
+        @Test()
+        SPREAD__parse__takes_native_as_llvm() is
+            let spread = SPREAD.parse("dotnet,native")
+            let same = SPREAD.parse("dotnet,llvm")
+
+            should(0..50 |> all(i => spread.target_of("t-{i}") == same.target_of("t-{i}"))).be_true("", [])
+        si
+
+        @Test()
+        SPREAD__parse__refuses_a_list_that_cannot_divide_a_suite() is
+            should(problem("dotnet")).contain("two or more targets", "", [])
+            should(problem("dotnet,cobol")).contain("'cobol'", "", [])
+            should(problem("llvm,native")).contain("native twice", "", [])
+        si
+
+        problem(spec: string) -> string is
+            try
+                SPREAD.parse(spec)
+                return ""
+            catch e: Exception
+                return e.message
+            yrt
+        si
+    si
+si

@@ -70,6 +70,14 @@ namespace Tester is
         /// build each test once for the target it names.
         build_targets: Collections.List[string]? public
 
+        /// The targets the suite is divided between: a test that names no
+        /// target itself is built for only one of them.
+        spread: SPREAD public
+
+        /// How many of the shard's builds were skipped because `spread` has
+        /// the test built for another target.
+        spread_elsewhere_count: int
+
         /// The settings the configuration makes for every test, which a
         /// test's own `test.json` overrides key by key.
         run_settings: TEST_SETTINGS? public
@@ -126,6 +134,7 @@ namespace Tester is
 
             _tests = LIST[TEST]()
             _undiscovered = LIST[string]()
+            spread = SPREAD.none()
             _passed_over_reasons = LIST[string]()
             _package_flags = Collections.MAP[string, Collections.MAP[string, string]]()
             target_loaders = Collections.MAP[string, string]()
@@ -335,7 +344,7 @@ namespace Tester is
                 _candidate_ordinal = _candidate_ordinal + 1
 
                 if _shard.matches(variant_ordinal) then
-                    queue_variants(path, flags, tags, targets, settings)
+                    queue_variants(path, flags, tags, targets, settings, !own?.build_targets? /\ !_compiler_under_test.is_ghul_cli)
                 fi
 
                 return
@@ -358,8 +367,15 @@ namespace Tester is
                 return
             fi
 
-            if !_covers(project?.test_target ?? TEST.named_target(flags) ?? TestTarget.DOTNET) then
+            let named_target = project?.test_target ?? TEST.named_target(flags)
+
+            if !_covers(named_target ?? TestTarget.DOTNET) then
                 passed_over_count = passed_over_count + 1
+                return
+            fi
+
+            if !named_target? /\ !spread.builds(path, TestTarget.DOTNET) then
+                spread_elsewhere_count = spread_elsewhere_count + 1
                 return
             fi
 
@@ -530,12 +546,19 @@ namespace Tester is
         // One test for each of `targets`, each in its own directory with the
         // expectations resolved for that target. The tags are the one test's,
         // and so is the shard ordinal, so a shard holds every variant or none.
-        queue_variants(path: string, flags: string, tags: Iterable[string], targets: Collections.List[string], settings: TEST_SETTINGS) is
+        // With `is_spread`, only the target `spread` picks for the test is built
+        // of those it divides the suite between.
+        queue_variants(path: string, flags: string, tags: Iterable[string], targets: Collections.List[string], settings: TEST_SETTINGS, is_spread: bool) is
             for target in targets do
                 let test_target = TEST_TARGETS.of(target) ?? TestTarget.DOTNET
 
                 if !_covers(test_target) then
                     passed_over_count = passed_over_count + 1
+                    continue
+                fi
+
+                if is_spread /\ !spread.builds(path, test_target) then
+                    spread_elsewhere_count = spread_elsewhere_count + 1
                     continue
                 fi
 

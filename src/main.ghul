@@ -18,7 +18,7 @@ namespace Tester is
             Std.output_encoding = UTF8_ENCODING()
 
             if arguments.count == 0 then
-                Std.write_line("usage: ghul-test [--config <name>] [--compiler <command>] [--tag <name>]... [--not-tag <name>]... [--shard <index>/<count>] [--commands <file>] <test-folder>...")
+                Std.write_line("usage: ghul-test [--config <name>] [--compiler <command>] [--tag <name>]... [--not-tag <name>]... [--shard <index>/<count>] [--spread <target>,<target>...] [--commands <file>] <test-folder>...")
                 return 1
             fi
 
@@ -35,6 +35,7 @@ namespace Tester is
             let target_flags = Collections.MAP[string, string]()
 
             let shard_spec: string? mut
+            let spread_spec: string? mut
 
             // Where --commands writes the build commands, in place of a run.
             let commands_file: string? mut = null
@@ -90,6 +91,15 @@ namespace Tester is
                     fi
 
                     shard_spec = arguments[i]
+                elif arg =~ "--spread" then
+                    i = i + 1
+
+                    if i >= arguments.count then
+                        Std.write_line("--spread requires a <target>,<target> argument")
+                        return 1
+                    fi
+
+                    spread_spec = arguments[i]
                 elif arg =~ "--tag" then
                     i = i + 1
 
@@ -232,6 +242,7 @@ namespace Tester is
             fi
 
             let shard: SHARD mut
+            let spread: SPREAD mut
 
             try
                 if shard_spec? then
@@ -243,6 +254,8 @@ namespace Tester is
                 else
                     shard = SHARD.whole()
                 fi
+
+                spread = if let spec = spread_spec then SPREAD.parse(spec) else SPREAD.none() fi
             catch ex: Exception
                 Std.write_line(ex.message)
                 return 1
@@ -270,6 +283,7 @@ namespace Tester is
             queue.verbose = verbose
             queue.run_targets = run_targets
             queue.build_targets = configuration.build_targets
+            queue.spread = spread
             queue.run_settings = configuration.settings
             queue.package_flags = configuration.package_flags
             queue.target_loaders = configuration.target_loaders
@@ -338,12 +352,13 @@ namespace Tester is
             let skipped = [
                 (queue.disabled_count, "disabled"),
                 (queue.passed_over_count, "for a target this run doesn't build"),
+                (queue.spread_elsewhere_count, "for another of the --spread targets"),
                 (queue.passed_over_for_reason_count, "for the reasons given before the run"),
                 (queue.filtered_out_count, "left out by the tag filter")
             ]
 
             let skipped_count =
-                queue.disabled_count + queue.passed_over_count + queue.passed_over_for_reason_count + queue.filtered_out_count
+                queue.disabled_count + queue.passed_over_count + queue.spread_elsewhere_count + queue.passed_over_for_reason_count + queue.filtered_out_count
 
             if skipped_count > 0 then
                 Std.write_line(_parts("{skipped_count} skipped", skipped))

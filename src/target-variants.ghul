@@ -110,7 +110,10 @@ namespace Tester is
         /// The name `name` is copied under in the `target` variant's
         /// directory, or null where it is not copied: an artifact a run leaves behind, or an
         /// expectation for another target. An expectation for this target
-        /// takes the plain name, and shadows the plain file.
+        /// takes the plain name, and shadows the plain file. One for llvm is
+        /// the wasm variant's too where the test has none for wasm: the plain
+        /// file then holds .NET's text, and the two targets compile the same
+        /// libraries.
         name_in_variant(name: string, target: string, names: Collections.SET[string]) -> string? static is
             if is_artifact(name) then
                 return null
@@ -126,16 +129,29 @@ namespace Tester is
                 let suffix = ".{candidate}"
 
                 if base.ends_with(suffix) then
-                    return
-                        if candidate =~ target then
-                            "{base.substring(0, base.length - suffix.length)}{EXPECTED}"
-                        else
-                            null
-                        fi
+                    let plain = base.substring(0, base.length - suffix.length)
+
+                    return if _source_target(plain, target, names) =~ candidate then "{plain}{EXPECTED}" else null fi
                 fi
             od
 
-            return if names.contains("{base}.{target}{EXPECTED}") then null else name fi
+            return if _source_target(base, target, names)? then null else name fi
+        si
+
+        // The target whose expectation `base` the `target` variant takes, or
+        // null where it takes the plain one.
+        _source_target(base: string, target: string, names: Collections.SET[string]) -> string? static is
+            if names.contains("{base}.{target}{EXPECTED}") then
+                return target
+            fi
+
+            // A native program ends with another status than a wasm one when
+            // it fails, and what one target can't compile the other may.
+            if target =~ "wasm" /\ base !~ "run.exit" /\ base !~ "fail" /\ names.contains("{base}.llvm{EXPECTED}") then
+                return "llvm"
+            fi
+
+            return null
         si
 
         EXPECTED: string static => ".expected"
