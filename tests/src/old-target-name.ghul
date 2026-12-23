@@ -1,0 +1,35 @@
+namespace Tests is
+    use Tester
+
+    use TestClass = Microsoft.VisualStudio.TestTools.UnitTesting.TestClassAttribute
+    use Test = Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute
+
+    @TestClass()
+    class OLD_TARGET_NAME_Should is
+        init() is si
+
+        @Test()
+        is_warning_should_match_the_warning_for_the_target_option() is
+            should(OLD_TARGET_NAME.is_warning("ghul: warning: --target llvm: renamed to native")).be_true("", [])
+        si
+
+        @Test()
+        is_warning_should_match_the_warning_for_the_manifest() is
+            should(OLD_TARGET_NAME.is_warning("ghul: warning: ghul-project.json: llvm: renamed to native")).be_true("", [])
+        si
+
+        @Test()
+        is_warning_should_not_match_any_other_warning() is
+            for line in [
+                "ghul: warning: ghul-project.json: llvm: renamed to native, and more",
+                "ghul: warning: --compiler-host llvm: renamed to native",
+                "ghul: warning: --target llvm: renamed to native, and more",
+                "test.ghul: 1,1..1,2: warning: --target llvm: renamed to native",
+                "ghul: warning: something else",
+                ""
+            ] do
+                should(OLD_TARGET_NAME.is_warning(line)).be_false("{line}", [])
+            od
+        si
+    si
+si
