@@ -229,7 +229,7 @@ namespace Tester is
                 Std.error.write_line("{loader_target} loader: {loader}")
             od
 
-            Std.error.write_line("targets: {if let covered = run_targets then covered |> Ghul.Pipes.map(t => "{t}".to_lower_invariant()) |> Ghul.Pipes.join(", ") else "every target a test names" fi}")
+            Std.error.write_line("targets: {if let covered = run_targets then covered |> Ghul.Pipes.map(t => TEST_TARGETS.shown_name_of(t)) |> Ghul.Pipes.join(", ") else "every target a test names" fi}")
 
             let tag_filter = TAG_FILTER(requested_tags, excluded_tags)
 

@@ -49,6 +49,13 @@ namespace Tests is
         si
 
         @Test()
+        TEST_TARGETS__shown_name_of__is_native_for_llvm_and_the_name_otherwise() is
+            should(TEST_TARGETS.shown_name_of(TestTarget.LLVM)).be("native", "", [])
+            should(TEST_TARGETS.shown_name_of(TestTarget.WASM)).be("wasm", "", [])
+            should(TEST_TARGETS.shown_name_of(TestTarget.DOTNET)).be("dotnet", "", [])
+        si
+
+        @Test()
         PROJECT__test_target__given_llvm__is_llvm() is
             should(PROJECT("hello", "llvm", false, false, null).test_target =~ TestTarget.LLVM).be_true("", [])
         si
