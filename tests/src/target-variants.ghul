@@ -34,5 +34,44 @@ namespace Tests is
             should(TARGET_VARIANTS.is_artifact("formatted.wasm")).be_true("", [])
             should(TARGET_VARIANTS.is_artifact("formatted.exe")).be_true("", [])
         si
+
+        // The name a file is copied under, or "" where it is not copied.
+        copied_name(name: string, target: string, names: Collections.SET[string]) -> string =>
+            TARGET_VARIANTS.name_in_variant(name, target, names) ?? ""
+
+        names(values: ARRAY[string]) -> Collections.SET[string] => Collections.SET(values)
+
+        @Test()
+        name_in_variant__a_wasm_variant_with_no_expectation_of_its_own__takes_llvms() is
+            let names = names(["run.expected", "run.llvm.expected"])
+
+            should(copied_name("run.llvm.expected", "wasm", names)).be("run.expected", "", [])
+            should(copied_name("run.expected", "wasm", names)).be("", "", [])
+        si
+
+        @Test()
+        name_in_variant__a_wasm_variant_with_its_own_expectation__takes_that() is
+            let names = names(["run.expected", "run.llvm.expected", "run.wasm.expected"])
+
+            should(copied_name("run.wasm.expected", "wasm", names)).be("run.expected", "", [])
+            should(copied_name("run.llvm.expected", "wasm", names)).be("", "", [])
+        si
+
+        @Test()
+        name_in_variant__an_exit_status_or_a_failure_for_llvm__is_not_wasms() is
+            let names = names(["run.exit.expected", "run.exit.llvm.expected", "fail.llvm.expected"])
+
+            should(copied_name("run.exit.expected", "wasm", names)).be("run.exit.expected", "", [])
+            should(copied_name("run.exit.llvm.expected", "wasm", names)).be("", "", [])
+            should(copied_name("fail.llvm.expected", "wasm", names)).be("", "", [])
+        si
+
+        @Test()
+        name_in_variant__an_expectation_for_llvm__is_not_dotnets() is
+            let names = names(["run.expected", "run.llvm.expected"])
+
+            should(copied_name("run.expected", "dotnet", names)).be("run.expected", "", [])
+            should(copied_name("run.llvm.expected", "dotnet", names)).be("", "", [])
+        si
     si
 si
