@@ -30,6 +30,11 @@ namespace Tester is
             when TestTarget.LLVM then "llvm"
             esac
 
+        /// The name results and summaries show for `target`, which is the one
+        /// users know it by: `native` for the llvm target.
+        shown_name_of(target: TestTarget) -> string static =>
+            if target == TestTarget.LLVM then NATIVE else name_of(target) fi
+
         /// The target `name` names, or null where it names none ghul-test
         /// knows how to run. `native` is another name for `llvm`.
         of(name: string) -> TestTarget? static =>
