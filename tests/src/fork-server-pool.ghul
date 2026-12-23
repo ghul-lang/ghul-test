@@ -1,0 +1,37 @@
+namespace Tests is
+    use Collections.LIST
+
+    use Tester
+
+    use TestClass = Microsoft.VisualStudio.TestTools.UnitTesting.TestClassAttribute
+    use Test = Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute
+
+    @TestClass()
+    class FORK_SERVER_Should is
+        init() is si
+
+        @Test()
+        build__server_ended_before_the_request__gives_null() is
+            let server = FORK_SERVER("/bin/cat", LIST[string](), IO.Path.get_temp_path())
+
+            // waits for the process to end, so the request has no reader
+            server.stop()
+            server.is_alive = true
+
+            should(server.build("request.rsp", ".", 10000)?).be_false("", [])
+            should(server.is_alive).be_false("", [])
+        si
+
+        @Test()
+        can_share__relative_source_file__gives_false() is
+            should(FORK_SERVER_POOL.can_share(["--library-source", "core@1.0.0=lib", "lib/core.ghul"])).be_false("", [])
+            should(FORK_SERVER_POOL.can_share(["../shared/core.ghul"])).be_false("", [])
+        si
+
+        @Test()
+        can_share__absolute_source_files_and_other_arguments__gives_true() is
+            should(FORK_SERVER_POOL.can_share(["--library-source", "core@1.0.0=/core", "/core/core.ghul", "--llvm-output", "il.out"])).be_true("", [])
+            should(FORK_SERVER_POOL.can_share(LIST[string]())).be_true("", [])
+        si
+    si
+si
