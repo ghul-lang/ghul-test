@@ -162,6 +162,8 @@ Environment variables:
 
 The runner prints progress for each test and a final summary that counts builds: one test built for one target, so a test with `build_targets` counts once per target. The summary names the shard when the run is sharded, then how many builds ran, passed and failed, then how many were skipped and why: disabled, built for a target the run doesn't build, built for another of the `--spread` targets, left out by the tag filter, or for a reason given before the run. `--verbose` also reports how the run was carried out: how many processes ran tests, which builds were made without MSBuild, and how many builds the fork servers compiled. The configuration it runs is named on standard error.
 
+A run that doesn't build any tests fails with "no tests ran", so that a misspelled tag or the wrong configuration doesn't look like a pass. Such a run still passes if you give it `--shard`, `--spread` or `--not-tag`, because one part of a suite can be empty. It also passes if every test it selects is disabled.
+
 ## Native AOT Runner
 
 Each release also carries the runner as a self-contained Native AOT executable, `ghul-test-linux-x64.tar.gz` and `ghul-test-linux-arm64.tar.gz`, beside the NuGet tool of the same version. Unpacked, `ghul-test/ghul-test` runs as `dotnet ghul-test` does, with the disassembler beside it, and needs no .NET to run tests built by a compiler that needs none, such as the native ghūl compiler for the wasm and llvm targets. A test built for .NET still needs the SDK. The disassembler shipped is the linux-x64 one, so the arm64 runner cannot check IL snapshots.

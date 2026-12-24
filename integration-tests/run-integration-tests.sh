@@ -1037,11 +1037,12 @@ echo integration-tests/project-tests: PASS
 echo integration-tests/project-tests-target...
 
 # --target picks which of a manifest's targets a project test is built for,
-# and a project that does not list it is not a test of that target.
+# and a project that does not list it is not a test of that target. The run
+# then has nothing to do, which fails it.
 TEST_PROCESSES=1 $RUNNER --config ghul-cli-llvm integration-tests/project-tests | tee actual-output
 
-if [ "${PIPESTATUS[0]}" != "0" ]; then
-    echo integration-tests/project-tests-target unexpectedly failed
+if [ "${PIPESTATUS[0]}" != "1" ]; then
+    echo integration-tests/project-tests-target did not fail a run without any tests
 
     exit 1
 fi
@@ -1268,7 +1269,7 @@ expect_configuration_pass "default" tests
 expect_configuration_pass "extended" --config extended tests
 expect_configuration_pass "target flags" --config with-target-flags ../target-flags
 
-expect_configuration_pass "run targets, passing a test over" --config wasm-only tests
+expect_configuration_problem "run targets, passing every test over" "no tests ran" --config wasm-only tests
 
 if ! grep -q "^1 skipped: 1 for a target this run doesn't build$" actual-output ; then
     echo integration-tests/configurations: run targets did not pass the dotnet test over
@@ -1303,12 +1304,26 @@ if ! grep -q "^1 ran: 1 passed, 0 failed$" actual-output || grep -q "skipped" ac
     exit 1
 fi
 
-expect_configuration_pass "a tag filter leaving a test out" --config dotnet-only --tag no-such-tag ../own-build-targets
+expect_configuration_problem "a tag no test has" "no tests ran" --config dotnet-only --tag no-such-tag ../own-build-targets
 
 if ! grep -q "^1 skipped: 1 left out by the tag filter$" actual-output ; then
     echo integration-tests/configurations: a tag filter did not count the test it left out
     exit 1
 fi
+
+# One part of a suite can be empty without anything being wrong.
+expect_configuration_pass "an empty shard" --config wasm-only --shard 1/1 tests
+expect_configuration_pass "an empty share of a spread" --config wasm-only --spread dotnet,wasm tests
+expect_configuration_pass "every test excluded" --config wasm-only --not-tag no-such-tag tests
+
+mkdir -p integration-tests/configurations/disabled-tests/hello
+echo '{}' > integration-tests/configurations/disabled-tests/hello/test.json
+touch integration-tests/configurations/disabled-tests/hello/disabled
+
+expect_configuration_pass "a disabled test" --config tool disabled-tests
+
+rm -f integration-tests/configurations/disabled-tests/hello/{test.json,disabled}
+rmdir integration-tests/configurations/disabled-tests/hello integration-tests/configurations/disabled-tests
 
 expect_configuration_problem "unknown build target" "build_targets names cobol" --config build-targets-unknown ../build-targets
 
