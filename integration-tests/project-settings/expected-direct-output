@@ -1,7 +1,8 @@
 compiler under test: dotnet ghul-compiler
 using 1 processes to run tests
-building 2 of 2 test(s) directly, the rest with dotnet build
+building 3 of 3 test(s) directly, the rest with dotnet build
  0% ✅ pass: integration-tests/project-settings/check-only
-50% ✅ pass: integration-tests/project-settings/library
-2 ran: 2 passed, 0 failed
+33% ✅ pass: integration-tests/project-settings/check-only-compiles
+66% ✅ pass: integration-tests/project-settings/library
+3 ran: 3 passed, 0 failed
 ✅ all tests passed ✅

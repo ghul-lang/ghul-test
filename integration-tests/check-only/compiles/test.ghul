@@ -1,0 +1,3 @@
+entry() is
+    throw Ghul.Exception("a test that is type-checked only was run")
+si

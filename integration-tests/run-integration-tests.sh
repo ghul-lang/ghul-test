@@ -989,6 +989,28 @@ fi
 echo integration-tests/build-only: PASS
 
 
+echo integration-tests/check-only...
+
+# A configuration that sets check_only type-checks its tests: one that
+# compiles passes without being run, whatever its run.expected says, and one
+# with a type error fails.
+TEST_PROCESSES=1 $RUNNER --config check-only integration-tests/check-only | tee actual-output
+
+if [ "${PIPESTATUS[0]}" != "1" ]; then
+    echo integration-tests/check-only did not exit 1
+
+    exit 1
+fi
+
+if ! diff integration-tests/check-only/expected-output actual-output ; then
+    echo integration-tests/check-only output did not match expected output
+
+    exit 1
+fi
+
+echo integration-tests/check-only: PASS
+
+
 echo integration-tests/project-tests...
 
 # A directory holding a ghul-project.json is built by ghul-cli, here the

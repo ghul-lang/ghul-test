@@ -406,11 +406,14 @@ namespace Tester is
             queue_test(test)
         si
 
-        // In a project build, the settings the compiler is given rather
-        // than `dotnet build`.
+        // Whether the test is only type-checked and, in a project build, the
+        // settings the compiler is given rather than `dotnet build`.
         project_settings(test: TEST, settings: TEST_SETTINGS) is
-            if _compiler_under_test.is_dotnet_build then
+            if !_compiler_under_test.is_ghul_cli then
                 test.is_check_only = settings.check_only ?? false
+            fi
+
+            if _compiler_under_test.is_dotnet_build then
                 test.is_library_build = settings.library ?? false
             fi
         si
