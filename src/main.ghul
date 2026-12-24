@@ -324,6 +324,14 @@ namespace Tester is
                 Std.write_line("not run: {reason}")
             od
 
+            let is_part_of_a_suite = shard_spec? \/ spread_spec? \/ excluded_tags.count > 0
+
+            if queue.undiscovered_count == 0 /\ !is_part_of_a_suite /\ ran_nothing(queue) then
+                Std.write_line("{cast char(10060)} no tests ran {cast char(10060)}")
+
+                return 1
+            fi
+
             if queue.fail_count == 0 /\ queue.undiscovered_count == 0 then
                 Std.write_line("{cast char(9989)} all tests passed {cast char(9989)}")
                 return 0
@@ -338,6 +346,16 @@ namespace Tester is
             Std.write_line("{cast char(10060)} {queue.fail_count} tests failed {cast char(10060)}")
 
             return 1
+        si
+
+        // Whether a run had nothing to build, other than because each test it
+        // selected is disabled. The configuration or the tags are then wrong
+        // for the paths given, unless the run is one part of a suite, which
+        // can be empty.
+        ran_nothing(queue: TEST_QUEUE) -> bool static is
+            let passed_over = queue.passed_over_count + queue.passed_over_for_reason_count
+
+            return queue.pass_count + queue.fail_count == 0 /\ (queue.disabled_count == 0 \/ passed_over > 0)
         si
 
         // The run's results, counted in builds: one test built for one
