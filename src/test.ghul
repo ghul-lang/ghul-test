@@ -21,9 +21,9 @@ namespace Tester is
         // cannot run where the tests do.
         is_build_only: bool public
 
-        // Set, in a project build, for a test whose settings ask for
-        // `--type-check`, which the compiler is given and `dotnet build`
-        // is not.
+        // Set for a test whose settings ask for `--type-check`: no program is
+        // written, so there is nothing to run, format or disassemble. Files
+        // that say what those would give are for the runs that build it.
         is_check_only: bool public
 
         // Set, in a project build, for a test whose settings ask for

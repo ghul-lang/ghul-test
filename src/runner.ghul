@@ -163,7 +163,10 @@ namespace Tester is
             let exit_after_grep_and_sort mut = false
 
             if build_succeeded then
-                if _test.is_build_fail_expected then
+                // A type-checked test can have a `fail.expected` and compile:
+                // before 11.12.0 every one needed the file. An error it
+                // expected and didn't get still fails it, below.
+                if _test.is_build_fail_expected /\ !_test.is_check_only then
                     add_fail("unexpected build success: {_test.path}")
                     exit_after_grep_and_sort = true
                 fi
@@ -225,6 +228,10 @@ namespace Tester is
             run_diff("errors", "err.expected", "err.sort", "err.diff", true)
 
             run_diff("warnings", "warn.expected", "warn.sort", "warn.diff", true)
+
+            if _test.is_check_only then
+                return
+            fi
 
             run_diff_il_out(build_succeeded)
 

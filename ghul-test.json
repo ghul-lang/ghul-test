@@ -29,6 +29,10 @@
             "extends": "spread-dotnet",
             "run_targets": ["wasm"]
         },
+        "check-only": {
+            "extends": "tool",
+            "check_only": true
+        },
         "extra-define": {
             "extends": "tool",
             "targets": { "dotnet": { "flags": "--define extra" } }

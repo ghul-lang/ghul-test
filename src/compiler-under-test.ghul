@@ -496,7 +496,7 @@ namespace Tester is
             fi
 
             // FIXME: this is a bit convoluted:
-            return File.exists(get_binary_path(runner))
+            return test.is_check_only \/ File.exists(get_binary_path(runner))
         si
 
         /// The fork servers wasm and llvm builds go to, or null to build each
