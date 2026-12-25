@@ -70,6 +70,37 @@ fi
 echo integration-tests/execution-pass: PASS
 
 
+echo integration-tests/info-messages...
+
+# An info message is compared with the test's info.expected, and one a test
+# without that file gives fails it.
+if ! TEST_PROCESSES=1 $RUNNER integration-tests/info-messages/expected > actual-output 2>&1 ; then
+    cat actual-output
+
+    echo integration-tests/info-messages/expected unexpectedly failed
+
+    exit 1
+fi
+
+if TEST_PROCESSES=1 $RUNNER integration-tests/info-messages/unexpected > actual-output 2>&1 ; then
+    cat actual-output
+
+    echo integration-tests/info-messages/unexpected unexpectedly succeeded
+
+    exit 1
+fi
+
+if ! grep -q "unexpected: info messages:" actual-output || ! grep -q "> test.ghul: 3,21..3,22: info: " actual-output ; then
+    cat actual-output
+
+    echo integration-tests/info-messages/unexpected did not report the message
+
+    exit 1
+fi
+
+echo integration-tests/info-messages: PASS
+
+
 echo integration-tests/fixture...
 
 # The program deletes and writes files in its working directory, which is a

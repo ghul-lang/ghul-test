@@ -1,0 +1,5 @@
+use IO.Std.write_line
+
+unused() -> int => 1;
+
+write_line("hello")

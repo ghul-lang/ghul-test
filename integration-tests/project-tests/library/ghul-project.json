@@ -1,0 +1,8 @@
+{
+    "name": "library",
+    "kind": "library",
+    "targets": ["wasm"],
+    "dependencies": {
+        "ghul-runtime": { "version": ">=0.0.0" }
+    }
+}
