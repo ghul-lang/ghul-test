@@ -214,12 +214,15 @@ namespace Tester is
 
             run_grep(":[[:space:]]*error(:|[[:space:]]+[a-z0-9-]*:)", "compiler.trim.out", "err.grep")
             run_grep(":[[:space:]]*warn(ing)?(:|[[:space:]]+[a-z0-9-]*:)", "compiler.trim.out", "warn.grep")
+            run_grep(":[[:space:]]*info(:|[[:space:]]+[a-z0-9-]*:)", "compiler.trim.out", "info.grep")
 
             run_sort("err.grep", "err.sort")
             run_sort("warn.grep", "warn.sort")
+            run_sort("info.grep", "info.sort")
 
             normalize_paths("err.sort")
             normalize_paths("warn.sort")
+            normalize_paths("info.sort")
 
             if exit_after_grep_and_sort then
                 return
@@ -228,6 +231,8 @@ namespace Tester is
             run_diff("errors", "err.expected", "err.sort", "err.diff", true)
 
             run_diff("warnings", "warn.expected", "warn.sort", "warn.diff", true)
+
+            run_diff("info messages", "info.expected", "info.sort", "info.diff", true)
 
             if _test.is_check_only then
                 return
@@ -785,7 +790,9 @@ namespace Tester is
                     "sed.out",
                     "warn.grep",
                     "warn.diff",
-                    "warn.diff",
+                    "info.grep",
+                    "info.sort",
+                    "info.diff",
                     "err.grep",
                     "err.sort",
                     "err.diff",

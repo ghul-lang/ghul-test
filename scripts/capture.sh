@@ -26,6 +26,11 @@ if [ -d $CASE ] ; then
         mv $CASE/warn.sort $CASE/warn.expected
     fi
 
+    # Only when there is something to expect, or a file to bring up to date
+    if [ -s $CASE/info.sort ] || [ -f $CASE/info.expected ] ; then
+        mv $CASE/info.sort $CASE/info.expected
+    fi
+
     if [ -f $CASE/il.out ] ; then
         mv $CASE/il.out $CASE/il.expected
     fi

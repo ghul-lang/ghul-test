@@ -1,0 +1,1 @@
+test.ghul: 3,21..3,22: info: [redundant-semicolon] ';' is redundant here
