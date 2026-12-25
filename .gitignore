@@ -26,6 +26,7 @@ integration-tests/**/*.grep
 integration-tests/**/*.diff
 integration-tests/**/*.sort
 integration-tests/**/*.err
+integration-tests/**/run.exit
 integration-tests/**/*.trim
 integration-tests/**/formatted/
 integration-tests/**/formatted.exe
