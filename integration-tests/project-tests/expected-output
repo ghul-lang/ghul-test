@@ -1,4 +1,5 @@
  0% ✅ pass: integration-tests/project-tests/build-fail
-50% ✅ pass: integration-tests/project-tests/hello
-2 ran: 2 passed, 0 failed
+33% ✅ pass: integration-tests/project-tests/hello
+66% ✅ pass: integration-tests/project-tests/library
+3 ran: 3 passed, 0 failed
 ✅ all tests passed ✅

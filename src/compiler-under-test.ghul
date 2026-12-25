@@ -495,8 +495,11 @@ namespace Tester is
                 throw Exception("compiler success exit status but success message not found in output")
             fi
 
+            // A library project's output is named and typed as ghul-cli chooses for the target.
+            let is_library_project = test.project?.is_library ?? false
+
             // FIXME: this is a bit convoluted:
-            return test.is_check_only \/ File.exists(get_binary_path(runner))
+            return test.is_check_only \/ is_library_project \/ File.exists(get_binary_path(runner))
         si
 
         /// The fork servers wasm and llvm builds go to, or null to build each
